@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CENG413 Tracker — Projects & Epics</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
+    h1 { margin-bottom: 0.25rem; }
+    .sub { color: #6b7280; margin-top: 0; }
+    form, .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    input, select, button { padding: 0.45rem 0.7rem; margin-right: 0.4rem; margin-top: 0.3rem; }
+    button { cursor: pointer; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .epics { margin-top: 0.6rem; padding-left: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>CENG413 Tracker</h1>
+  <p class="sub">FR-01–04 · Proje ve Epic Yönetimi</p>
+
+  <form id="projectForm">
+    <strong>Yeni Proje</strong><br />
+    <input id="projName" placeholder="Proje adı" required />
+    <input id="projDesc" placeholder="Açıklama (opsiyonel)" />
+    <button type="submit">Ekle</button>
+  </form>
+
+  <div id="projects"></div>
+
+  <script>
+    const projectsEl = document.getElementById('projects');
+
+    async function load() {
+      const res = await fetch('/api/projects');
+      const projects = await res.json();
+      projectsEl.innerHTML = '';
+
+      for (const p of projects) {
+        const epicsRes = await fetch(`/api/projects/${p.id}/epics`);
+        const epics = await epicsRes.json();
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="row">
+            <div>
+              <strong>${p.name}</strong>
+              ${p.description ? `<span>— ${p.description}</span>` : ''}
+            </div>
+            <div>
+              <button data-rename="${p.id}">Adını Düzenle</button>
+              <button data-archive="${p.id}">Arşivle</button>
+            </div>
+          </div>
+          <form class="epics" data-epic-form="${p.id}">
+            <input name="title" placeholder="Yeni epic başlığı" required />
+            <select name="priority">
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+              <option value="low">low</option>
+            </select>
+            <button type="submit">Epic Ekle</button>
+          </form>
+          <ul class="epics">
+            ${epics.map(e => `<li>${e.title} <em>(${e.priority})</em></li>`).join('')}
+          </ul>
+        `;
+        projectsEl.appendChild(card);
+      }
+
+      projectsEl.querySelectorAll('[data-archive]').forEach(btn => {
+        btn.onclick = async () => {
+          await fetch(`/api/projects/${btn.dataset.archive}/archive`, { method: 'POST' });
+          load();
+        };
+      });
+
+      projectsEl.querySelectorAll('[data-rename]').forEach(btn => {
+        btn.onclick = async () => {
+          const next = prompt('Yeni proje adı:');
+          if (!next || !next.trim()) return;
+          await fetch(`/api/projects/${btn.dataset.rename}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: next.trim() }),
+          });
+          load();
+        };
+      });
+
+      projectsEl.querySelectorAll('[data-epic-form]').forEach(form => {
+        form.onsubmit = async (ev) => {
+          ev.preventDefault();
+          const id = form.dataset.epicForm;
+          const title = form.elements.title.value;
+          const priority = form.elements.priority.value;
+          await fetch(`/api/projects/${id}/epics`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, priority }),
+          });
+          load();
+        };
+      });
+    }
+
+    document.getElementById('projectForm').onsubmit = async (ev) => {
+      ev.preventDefault();
+      await fetch('/api/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('projName').value,
+          description: document.getElementById('projDesc').value,
+        }),
+      });
+      ev.target.reset();
+      load();
+    };
+
+    load();
+  </script>
+</body>
+</html>

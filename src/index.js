@@ -1,5 +1,6 @@
 const express = require('express');
 const crypto = require('crypto');
+const path = require('path');
 
 const app = express();
 const port = Number(process.env.PORT) || 8080;
@@ -18,7 +19,7 @@ app.get('/readyz', (_req, res) => {
 });
 
 app.get('/', (_req, res) => {
-  res.status(200).json({ service: 'ceng413-tracker', status: 'running' });
+  res.sendFile(path.join(__dirname, 'ui', 'index.html'));
 });
 
 app.get('/api/projects', (_req, res) => {
