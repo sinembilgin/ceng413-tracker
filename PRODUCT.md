@@ -1,21 +1,9 @@
-# Product
+# Product & Business Rules
 
-> Team-owned product intent. Written in the vibe-coder's language.
-> Agents: record business rules the vibe-coder states in chat here (their words), and
-> update the matching `docs/FEATURES.md` row in the same change-set.
+## Projects (FR-01–04)
+- Projects have a required name, optional description, and status (`active` or `archived`).
+- Archiving a project hides it from the active project list (`GET /api/projects`) rather than deleting it.
 
-## What this is
-
-(fill — one short paragraph)
-
-## Who it is for
-
-- (fill)
-
-## Rules (agreed with the vibe-coder)
-
-- (fill — one bullet per rule; bold the subject, e.g. **File name:** …)
-
-## Out of scope (for now)
-
-- (fill)
+## Epics (FR-01–04)
+- Epics belong to an existing project and require a non-empty title.
+- Epic priority defaults to `medium` and accepts `high`, `medium`, or `low`.
