@@ -135,6 +135,7 @@ app.patch('/api/epics/:epicId', (req, res) => {
   return res.status(200).json(epic);
 });
 
+if (require.main === module) {
 const server = app.listen(port, () => {
   console.log(`Server listening on port ${port}`);
 });
@@ -154,3 +155,6 @@ function shutdown(signal) {
 
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+module.exports = app;
