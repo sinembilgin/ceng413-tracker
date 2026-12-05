@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -17,13 +17,13 @@
 </head>
 <body>
   <h1>CENG413 Tracker</h1>
-  <p class="sub">FR-01–04 · Proje ve Epic Yönetimi</p>
+  <p class="sub">FR-01–04 · Projects & Epics</p>
 
   <form id="projectForm">
-    <strong>Yeni Proje</strong><br />
-    <input id="projName" placeholder="Proje adı" required />
-    <input id="projDesc" placeholder="Açıklama (opsiyonel)" />
-    <button type="submit">Ekle</button>
+    <strong>New Project</strong><br />
+    <input id="projName" placeholder="Project name" required />
+    <input id="projDesc" placeholder="Description (optional)" />
+    <button type="submit">Add</button>
   </form>
 
   <div id="projects"></div>
@@ -49,18 +49,18 @@
               ${p.description ? `<span>— ${p.description}</span>` : ''}
             </div>
             <div>
-              <button data-rename="${p.id}">Adını Düzenle</button>
-              <button data-archive="${p.id}">Arşivle</button>
+              <button data-rename="${p.id}">Rename</button>
+              <button data-archive="${p.id}">Archive</button>
             </div>
           </div>
           <form class="epics" data-epic-form="${p.id}">
-            <input name="title" placeholder="Yeni epic başlığı" required />
+            <input name="title" placeholder="New epic title" required />
             <select name="priority">
               <option value="medium">medium</option>
               <option value="high">high</option>
               <option value="low">low</option>
             </select>
-            <button type="submit">Epic Ekle</button>
+            <button type="submit">Add Epic</button>
           </form>
           <ul class="epics">
             ${epics.map(e => `<li>${e.title} <em>(${e.priority})</em></li>`).join('')}
@@ -78,7 +78,7 @@
 
       projectsEl.querySelectorAll('[data-rename]').forEach(btn => {
         btn.onclick = async () => {
-          const next = prompt('Yeni proje adı:');
+          const next = prompt('New project name:');
           if (!next || !next.trim()) return;
           await fetch(`/api/projects/${btn.dataset.rename}`, {
             method: 'PATCH',
