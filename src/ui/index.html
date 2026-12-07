@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CENG413 Tracker — Projects, Epics & Requirements</title>
+  <title>CENG413 Tracker — Projects, Epics, Requirements & Test Cases</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
     h1 { margin-bottom: 0.25rem; }
@@ -19,11 +19,43 @@
     .muted { color: #6b7280; font-size: 0.9rem; }
     .box { background: #f9fafb; border-radius: 6px; padding: 0.6rem 0.8rem; margin-top: 0.5rem; }
     .hidden { display: none; }
+        .test-step {
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 0.8rem;
+      margin-bottom: 0.6rem;
+      background: #fff;
+    }
+
+    .test-step textarea {
+      margin-top: 0.5rem;
+    }
+
+    .step-number {
+      font-weight: 600;
+    }
+
+    .test-step-list {
+      padding-left: 1.5rem;
+    }
+
+    .test-step-list li {
+      margin-bottom: 0.8rem;
+    }
+
+    #tcRequirement, #filterTestRequirement {
+      max-width: 100%;
+    }
+
+    #tcTitle {
+      width: 100%;
+      box-sizing: border-box;
+    }
   </style>
 </head>
 <body>
   <h1>CENG413 Tracker</h1>
-  <p class="sub">FR-01–08 · Projects, Epics & Requirements</p>
+  <p class="sub">FR-01–13 · Projects, Epics, Requirements & Test Cases</p>
 
   <form id="projectForm">
     <strong>New Project</strong><br />
@@ -71,6 +103,52 @@
   </div>
 
   <div id="requirements"></div>
+
+    <hr />
+  <h2>Test Cases (FR-09–13)</h2>
+
+  <form id="testCaseForm">
+    <strong id="testFormHeading">New Test Case</strong><br />
+
+    <select id="tcRequirement" required></select>
+
+    <input id="tcTitle"
+      placeholder="Test case title" required />
+
+    <textarea id="tcDescription" rows="2"
+      placeholder="Description (optional)"></textarea>
+
+    <div class="box">
+      <strong>Test Steps</strong>
+      <p class="muted">
+        Define the action and expected result for each step.
+      </p>
+
+      <div id="tcSteps"></div>
+
+      <button type="button" id="addTestStep">
+        + Add Step
+      </button>
+    </div>
+
+    <button type="submit" id="saveTestCase">
+      Add Test Case
+    </button>
+
+    <button type="button" id="cancelTestEdit"
+      class="hidden">
+      Cancel
+    </button>
+  </form>
+
+  <div class="card">
+    <strong>Filter Test Cases</strong><br />
+    <select id="filterTestRequirement">
+      <option value="">All Requirements</option>
+    </select>
+  </div>
+
+  <div id="testCases"></div>
 
   <script>
     const projectsEl = document.getElementById('projects');
@@ -218,7 +296,8 @@
             alert(err.error || 'Failed to update requirement');
             return;
           }
-          loadRequirements();
+          await loadRequirements();
+          await refreshTestSection();
         };
       });
 
@@ -331,6 +410,7 @@
 
       populateEpicSelects();
       await loadRequirements();
+      await refreshTestSection();
     }
 
     document.getElementById('projectForm').onsubmit = async (ev) => {
@@ -370,7 +450,8 @@
         return;
       }
       ev.target.reset();
-      loadRequirements();
+      await loadRequirements();
+      await refreshTestSection();
     };
 
     filterEpicEl.onchange = loadRequirements;
@@ -384,6 +465,384 @@
       filterSearchEl.value = '';
       loadRequirements();
     };
+
+
+    // FR-09–13 Test Cases
+
+    const tcForm = document.getElementById('testCaseForm');
+    const tcRequirement = document.getElementById('tcRequirement');
+    const tcTitle = document.getElementById('tcTitle');
+    const tcDescription = document.getElementById('tcDescription');
+    const tcSteps = document.getElementById('tcSteps');
+    const tcFilter = document.getElementById('filterTestRequirement');
+    const testCasesEl = document.getElementById('testCases');
+
+    let allRequirements = [];
+    let editingTestId = null;
+    let draftSteps = [];
+
+    async function testApi(url, method = 'GET', body) {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Request failed');
+      }
+
+      return data;
+    }
+
+    async function loadTestRequirements() {
+      allRequirements = await testApi('/api/requirements');
+
+      const previous = tcRequirement.value;
+      const previousFilter = tcFilter.value;
+
+      const options = allRequirements.map((r) =>
+        `<option value="${escapeHtml(r.id)}">
+          ${escapeHtml(r.epicTitle)} — ${escapeHtml(r.title)}
+        </option>`
+      ).join('');
+
+      tcRequirement.innerHTML =
+        '<option value="">Select a requirement</option>' + options;
+
+      tcFilter.innerHTML =
+        '<option value="">All Requirements</option>' + options;
+
+      tcRequirement.value = previous;
+      tcFilter.value = previousFilter;
+
+      if (allRequirements.length === 0) {
+        tcRequirement.innerHTML =
+          '<option value="">Create a requirement first</option>';
+      }
+
+      if (tcFilter.selectedIndex < 0) {
+        tcFilter.value = '';
+      }
+
+      document.getElementById('saveTestCase').disabled =
+        allRequirements.length === 0;
+    }
+
+    function readTestSteps() {
+      tcSteps.querySelectorAll('.test-step').forEach((row, index) => {
+        draftSteps[index].action =
+          row.querySelector('[data-action]').value;
+
+        draftSteps[index].expectedResult =
+          row.querySelector('[data-expected]').value;
+      });
+    }
+
+    function renderTestSteps() {
+      tcSteps.innerHTML = draftSteps.map((step, index) => `
+        <div class="test-step">
+          <div class="row">
+            <span class="step-number">Step ${index + 1}</span>
+            <div>
+              <button type="button" data-up="${index}"
+                ${index === 0 ? 'disabled' : ''}>Up</button>
+
+              <button type="button" data-down="${index}"
+                ${index === draftSteps.length - 1 ? 'disabled' : ''}>
+                Down
+              </button>
+
+              <button type="button" data-remove="${index}"
+                ${draftSteps.length === 1 ? 'disabled' : ''}>
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <textarea data-action rows="2"
+            placeholder="Action" required>${escapeHtml(step.action)}</textarea>
+
+          <textarea data-expected rows="2"
+            placeholder="Expected Result" required>${escapeHtml(step.expectedResult)}</textarea>
+        </div>
+      `).join('');
+
+      tcSteps.querySelectorAll('[data-up]').forEach((btn) => {
+        btn.onclick = () => {
+          readTestSteps();
+          const i = Number(btn.dataset.up);
+
+          if (i > 0) {
+            [draftSteps[i - 1], draftSteps[i]] =
+              [draftSteps[i], draftSteps[i - 1]];
+          }
+
+          renderTestSteps();
+        };
+      });
+
+      tcSteps.querySelectorAll('[data-down]').forEach((btn) => {
+        btn.onclick = () => {
+          readTestSteps();
+          const i = Number(btn.dataset.down);
+
+          if (i < draftSteps.length - 1) {
+            [draftSteps[i], draftSteps[i + 1]] =
+              [draftSteps[i + 1], draftSteps[i]];
+          }
+
+          renderTestSteps();
+        };
+      });
+
+      tcSteps.querySelectorAll('[data-remove]').forEach((btn) => {
+        btn.onclick = () => {
+          readTestSteps();
+
+          if (draftSteps.length > 1) {
+            draftSteps.splice(Number(btn.dataset.remove), 1);
+          }
+
+          renderTestSteps();
+        };
+      });
+    }
+
+    function resetTestForm() {
+      editingTestId = null;
+      tcForm.reset();
+
+      draftSteps = [
+        { action: '', expectedResult: '' },
+      ];
+
+      document.getElementById('testFormHeading').textContent =
+        'New Test Case';
+
+      document.getElementById('saveTestCase').textContent =
+        'Add Test Case';
+
+      document.getElementById('cancelTestEdit')
+        .classList.add('hidden');
+
+      renderTestSteps();
+    }
+
+    document.getElementById('addTestStep').onclick = () => {
+      readTestSteps();
+
+      draftSteps.push({
+        action: '',
+        expectedResult: '',
+      });
+
+      renderTestSteps();
+    };
+
+    document.getElementById('cancelTestEdit').onclick =
+      resetTestForm;
+
+    async function loadTestCases() {
+      try {
+        const query = tcFilter.value
+          ? '?requirementId=' + encodeURIComponent(tcFilter.value)
+          : '';
+
+        const cases = await testApi('/api/test-cases' + query);
+
+        if (cases.length === 0) {
+          testCasesEl.innerHTML =
+            '<p class="muted">No test cases found.</p>';
+          return;
+        }
+
+        testCasesEl.innerHTML = cases.map((item) => {
+          const requirement = allRequirements.find(
+            (r) => r.id === item.requirementId
+          );
+
+          return `
+            <div class="card">
+              <div class="row">
+                <div>
+                  <strong>${escapeHtml(item.title)}</strong>
+                  <span class="badge">${escapeHtml(item.status)}</span>
+
+                  <div class="muted">
+                    Requirement:
+                    ${escapeHtml(requirement?.title || item.requirementId)}
+                  </div>
+                </div>
+
+                <div>
+                  <button type="button"
+                    data-edit-test="${escapeHtml(item.id)}">
+                    Edit
+                  </button>
+
+                  <button type="button"
+                    data-copy-test="${escapeHtml(item.id)}">
+                    Copy
+                  </button>
+                </div>
+              </div>
+
+              ${item.description
+                ? `<p>${escapeHtml(item.description)}</p>`
+                : ''}
+
+              <div class="box">
+                <strong>Test Steps (${item.steps.length})</strong>
+
+                <ol class="test-step-list">
+                  ${item.steps.map((step) => `
+                    <li>
+                      <strong>Action:</strong>
+                      ${escapeHtml(step.action)}
+                      <br />
+                      <strong>Expected Result:</strong>
+                      ${escapeHtml(step.expectedResult)}
+                    </li>
+                  `).join('')}
+                </ol>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        testCasesEl.querySelectorAll('[data-edit-test]')
+          .forEach((btn) => {
+            btn.onclick = async () => {
+              try {
+                const item = await testApi(
+                  '/api/test-cases/' +
+                  encodeURIComponent(btn.dataset.editTest)
+                );
+
+                editingTestId = item.id;
+                tcRequirement.value = item.requirementId;
+                tcTitle.value = item.title;
+                tcDescription.value = item.description || '';
+
+                draftSteps = item.steps.map((step) => ({
+                  ...step,
+                }));
+
+                document.getElementById('testFormHeading')
+                  .textContent = 'Edit Test Case';
+
+                document.getElementById('saveTestCase')
+                  .textContent = 'Save Changes';
+
+                document.getElementById('cancelTestEdit')
+                  .classList.remove('hidden');
+
+                renderTestSteps();
+
+                tcForm.scrollIntoView({
+                  behavior: 'smooth',
+                });
+              } catch (err) {
+                alert(err.message);
+              }
+            };
+          });
+
+        testCasesEl.querySelectorAll('[data-copy-test]')
+          .forEach((btn) => {
+            btn.onclick = async () => {
+              btn.disabled = true;
+
+              try {
+                await testApi(
+                  '/api/test-cases/' +
+                  encodeURIComponent(btn.dataset.copyTest) +
+                  '/copy',
+                  'POST'
+                );
+
+                await loadRequirements();
+                await loadTestCases();
+              } catch (err) {
+                alert(err.message);
+              } finally {
+                btn.disabled = false;
+              }
+            };
+          });
+
+      } catch (err) {
+        testCasesEl.textContent =
+          'Failed to load test cases: ' + err.message;
+      }
+    }
+
+    tcForm.onsubmit = async (ev) => {
+      ev.preventDefault();
+      readTestSteps();
+
+      const payload = {
+        requirementId: tcRequirement.value,
+        title: tcTitle.value.trim(),
+        description: tcDescription.value.trim(),
+        steps: draftSteps,
+      };
+
+      if (!payload.requirementId) {
+        alert('Please select a requirement.');
+        return;
+      }
+
+      const saveButton =
+        document.getElementById('saveTestCase');
+
+      saveButton.disabled = true;
+
+      try {
+        if (editingTestId) {
+          await testApi(
+            '/api/test-cases/' +
+            encodeURIComponent(editingTestId),
+            'PATCH',
+            payload
+          );
+        } else {
+          await testApi(
+            '/api/test-cases',
+            'POST',
+            payload
+          );
+        }
+
+        resetTestForm();
+        await loadRequirements();
+        await loadTestCases();
+
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        saveButton.disabled =
+          allRequirements.length === 0;
+      }
+    };
+
+    tcFilter.onchange = loadTestCases;
+
+    async function refreshTestSection() {
+      try {
+        await loadTestRequirements();
+        await loadTestCases();
+      } catch (err) {
+        testCasesEl.textContent = err.message;
+      }
+    }
+
+    resetTestForm();
+
+
 
     load();
   </script>

@@ -14,11 +14,14 @@
 | Area | Path | Notes |
 |------|------|--------|
 | App entry | `src/index.js` | Express server listening on `PORT` (`8080` default) with graceful shutdown |
-| HTTP / API routes | `src/index.js` | Probes (`/healthz`, `/readyz`, `/`) and `/api/projects`, `/api/epics` routes |
+| HTTP / API routes | `src/index.js` | Probes (`/healthz`, `/readyz`, `/`) and Projects, Epics, Requirements, and Test Cases API routes |
 | Config / secrets | environment only | Key names in `docs/ARCHITECTURE.md`; values live in VibeHub service settings, never in git |
 | Tests | repo test scripts | Added alongside modules |
 | Platform samples | `.vibehub/samples/` | Reference only — not the deployable app |
 | Agent maps | `AGENTS.md`, `PRODUCT.md`, `docs/` | Thin indexes — same change-set as code |
+| Test Cases backend | `src/index.js` | Test case creation, listing, editing, copying, ordered steps, and requirement linkage |
+| Test Cases UI | `src/ui/index.html` | Test case form, requirement selection, step management, filtering, editing, and copying |
+| Test Cases tests | `tests/test-cases.test.js` | Automated tests for FR-09–13, validation, and requirement integration |
 
 ## Do not put here
 
