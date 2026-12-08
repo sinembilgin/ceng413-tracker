@@ -14,3 +14,12 @@
 - New and copied test cases have the default status `not_run`.
 - Linked test cases contribute to the derived status of their requirement.
 - Test cases support both in-memory and PostgreSQL storage.
+
+## Execution & Live Status (FR-18–24)
+
+- A test run executes an existing test case and records a result (`passed` or `failed`) and optional actual result for every step.
+- Test run status is derived automatically from step results: if any step fails, the test run and test case become `failed`; if all steps pass, they become `passed`.
+- Recording a test run immediately updates the linked requirement's derived status (`verified` when all linked tests pass, `failed` when any linked test fails, `waiting_for_tests` when no tests exist or some have not run yet).
+- The live status board groups requirements into `waiting_for_tests`, `failed`, and `verified` columns with test count summaries and optional project/epic filtering.
+- Every test execution is stored with a timestamp and optional notes so full execution history can be viewed in reverse chronological order.
+- Test runs support both in-memory and PostgreSQL transactional storage.
