@@ -16,6 +16,7 @@ A web-based software quality management application developed for the CENG413 So
 - FR-01–04: Projects and Epics
 - FR-05–08: Requirements
 - FR-09–13: Test Cases
+- FR-18–24: Execution and Live Status
 
 ## Test Cases (FR-09–13)
 
@@ -64,13 +65,14 @@ Run the test suite:
 npm test
 ```
 
-The current test suite contains 11 automated tests:
+The current test suite contains 14 automated tests:
 
 - Projects and Epics: 2 tests
 - Requirements: 2 tests
 - Test Cases: 7 tests
+- Execution and Live Status: 3 tests
 
-All 11 tests passed during local development.
+All 14 tests passed during local development.
 
 ## Test Cases API
 
@@ -89,3 +91,28 @@ Developed by Zeynep Deniz Yaşlı.
 Responsibilities include Test Cases backend and frontend implementation, requirement integration, ordered test steps, copying, automated testing, and documentation.
 
 The module was tested using both in-memory and PostgreSQL storage. PostgreSQL data persistence was also verified after a database container restart.
+
+## Execution & Live Status (FR-18–24)
+
+The Execution & Live Status module allows users to:
+
+- Execute test cases by setting `passed` or `failed` and optional actual results for each ordered step.
+- Automatically derive test status (`any step failed → failed`, `all steps passed → passed`) and propagate live status to the linked requirement (`waiting_for_tests`, `failed`, `verified`).
+- Track live requirement verification progress on a 3-column Live Status Board (`Waiting for Tests`, `Failed`, `Verified`) with epic filtering.
+- View full reverse-chronological execution history for each test case.
+
+## Execution & Live Status API
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /api/test-cases/:id/runs | Execute a test case and record step results |
+| GET | /api/test-cases/:id/runs | Retrieve execution history for a test case |
+| GET | /api/board | Retrieve live status board summary and columns |
+
+## Execution & Live Status Contribution
+
+Developed by Arda Yazıcı.
+
+Responsibilities include Test Execution and Live Status backend and frontend implementation, derived status logic, live status board, execution history, automated testing, and documentation.
+
+The module was verified with automated unit tests and manual browser testing across all status derivation transitions (`waiting_for_tests`, `failed`, and `verified`), supporting both in-memory and PostgreSQL transactional storage.

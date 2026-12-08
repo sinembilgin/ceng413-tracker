@@ -22,6 +22,9 @@
 | Test Cases backend | `src/index.js` | Test case creation, listing, editing, copying, ordered steps, and requirement linkage |
 | Test Cases UI | `src/ui/index.html` | Test case form, requirement selection, step management, filtering, editing, and copying |
 | Test Cases tests | `tests/test-cases.test.js` | Automated tests for FR-09–13, validation, and requirement integration |
+| Execution & Board backend | `src/index.js` | Test execution (`test_runs`), step result validation, derived status propagation, execution history, and `/api/board` |
+| Execution & Board UI | `src/ui/index.html` | Live 3-column status board, step-by-step test execution form, and execution history viewer |
+| Execution & Board tests | `tests/execution-live-status.test.js` | Automated tests for FR-18–24 core derivation rules, live board columns, history order, and validation |
 
 ## Do not put here
 
