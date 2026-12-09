@@ -1,10 +1,10 @@
-FROM node:22-slim AS builder
+FROM node:22.21-bookworm-slim AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev || npm install --omit=dev
 COPY src ./src
 
-FROM node:22-slim
+FROM node:22.21-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080

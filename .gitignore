@@ -35,3 +35,4 @@ __pycache__/
 # Java
 target/
 .env*
+.env.local
