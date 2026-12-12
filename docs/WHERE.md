@@ -2,33 +2,37 @@
 
 ## Decision tree
 
-1. **UI pages / copy** -> `src/ui/` (or added alongside feature modules)
-2. **HTTP routes, probes, middleware order** -> `src/index.js`
-3. **Dependencies** -> manifest + lock file in the same change (`package.json`, `package-lock.json`)
-4. **Container image** -> `Dockerfile` (+ `.dockerignore`) next to the service
-5. **Tests** -> test suite under repo root / module test files
-6. **Product / business rule text** -> `PRODUCT.md` (then the code that enforces it)
+1. **UI page / CSS / UI logic** -> `src/ui/index.html` (markup), `src/ui/styles.css` (look), `src/ui/js/<module>.js` (one file per feature)
+2. **App setup, probes, middleware order, router mounting** -> `src/index.js`
+3. **HTTP routes of a feature** -> `src/routes/<module>.js` (Express router mounted under `/api`)
+4. **Logic shared by several features** -> `src/services/` (e.g. derived status rules)
+5. **DB connection, schema, in-memory store** -> `src/db.js`
+6. **Dependencies** -> manifest + lock file in the same change (`package.json`, `package-lock.json`)
+7. **Container image** -> `Dockerfile` (+ `.dockerignore`) next to the service
+8. **Tests** -> `tests/<module>.test.js`
+9. **Product / business rule text** -> `PRODUCT.md` (then the code that enforces it)
 
 ## Path map
 
 | Area | Path | Notes |
 |------|------|--------|
-| App entry | `src/index.js` | Express server listening on `PORT` (`8080` default) with graceful shutdown |
-| HTTP / API routes | `src/index.js` | Probes (`/healthz`, `/readyz`, `/`) and Projects, Epics, Requirements, and Test Cases API routes |
+| App entry | `src/index.js` | Express server on `PORT` (`8080` default): probes, static UI, mounts every router, graceful shutdown |
+| DB & store | `src/db.js` | PostgreSQL pool, `ensureSchema()` (all tables), in-memory `Map` fallback |
+| Projects & Epics (FR-01–04) | `src/routes/projects.js`, `src/ui/js/projects.js`, `tests/projects-epics.test.js` | |
+| Requirements (FR-05–08) | `src/routes/requirements.js`, `src/ui/js/requirements.js`, `tests/requirements.test.js` | |
+| Test Cases (FR-09–13) | `src/routes/testCases.js`, `src/services/testCases.js`, `src/ui/js/testCases.js`, `tests/test-cases.test.js` | `services/testCases.js` = test case lookup shared with execution |
+| Sprints (FR-14–17) | `src/routes/sprints.js`, `src/ui/js/sprints.js`, `tests/sprints.test.js` | |
+| Execution & Board (FR-18–24) | `src/routes/execution.js`, `src/ui/js/execution.js`, `tests/execution-live-status.test.js` | |
+| Status rules | `src/services/status.js` | `deriveTestStatus`, `deriveRequirementStatus`, `fetchLinkedTests` (used by requirements, sprints, board) |
+| UI shell & look | `src/ui/index.html`, `src/ui/styles.css`, `src/ui/js/common.js`, `src/ui/js/main.js` | Scripts load in order: common → features → main |
 | Config / secrets | environment only | Key names in `docs/ARCHITECTURE.md`; values live in VibeHub service settings, never in git |
-| Tests | repo test scripts | Added alongside modules |
 | Platform samples | `.vibehub/samples/` | Reference only — not the deployable app |
 | Agent maps | `AGENTS.md`, `PRODUCT.md`, `docs/` | Thin indexes — same change-set as code |
-| Test Cases backend | `src/index.js` | Test case creation, listing, editing, copying, ordered steps, and requirement linkage |
-| Test Cases UI | `src/ui/index.html` | Test case form, requirement selection, step management, filtering, editing, and copying |
-| Test Cases tests | `tests/test-cases.test.js` | Automated tests for FR-09–13, validation, and requirement integration |
-| Execution & Board backend | `src/index.js` | Test execution (`test_runs`), step result validation, derived status propagation, execution history, and `/api/board` |
-| Execution & Board UI | `src/ui/index.html` | Live 3-column status board, step-by-step test execution form, and execution history viewer |
-| Execution & Board tests | `tests/execution-live-status.test.js` | Automated tests for FR-18–24 core derivation rules, live board columns, history order, and validation |
 
 ## Do not put here
 
 | Temptation | Put it instead in |
 |------------|-------------------|
+| New feature routes in `src/index.js` | a new `src/routes/<module>.js`, mounted in `src/index.js` |
 | Uploads, sessions or job state on local disk | a linked component (object storage, Redis, Postgres) |
 | Secrets or URLs as constants | environment variables / platform-mounted config |
