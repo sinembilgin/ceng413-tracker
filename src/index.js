@@ -10,11 +10,15 @@ const {
   requirements,
   testCases,
   testRuns,
-} = require('./db');jectId: row.project_id,
-    title: row.title,
-    priority: row.priority,
-  };
-}
+} = require('./db');
+const projectRoutes = require('./routes/projects');
+
+const app = express();
+const port = Number(process.env.PORT) || 8080;
+
+app.use(express.json());
+app.use('/api', projectRoutes);
+
 function deriveRequirementStatus(tests) {
   if (!Array.isArray(tests) || tests.length === 0) return 'waiting_for_tests';
   if (tests.some((t) => t.status === 'failed')) return 'failed';
