@@ -7,193 +7,240 @@
   <link rel="stylesheet" href="/ui/styles.css" />
 </head>
 <body>
-  <!-- (Kemal) -->
+  <!-- (Kemal) app layout: top bar + left menu + one view at a time -->
   <header class="topbar">
-    <div class="topbar-inner">
+    <div class="brand">
+      <span class="logo">◆</span>
       <div>
         <h1>CENG413 Tracker</h1>
         <p class="sub">Requirements, sprints and tests in one place</p>
       </div>
-      <nav class="nav">
-        <a href="#sec-projects">Projects</a>
-        <a href="#sec-requirements">Requirements</a>
-        <a href="#sec-tests">Test Cases</a>
-        <a href="#sec-sprints">Sprints</a>
-        <a href="#sec-board">Board</a>
-      </nav>
     </div>
   </header>
 
-  <main>
-  <!-- (Sinem) -->
-  <h2 id="sec-projects">Projects &amp; Epics (FR-01–04)</h2>
+  <div class="layout">
+      <nav class="sidebar" id="sideNav">
+        <a href="#projects" data-view="projects"><span class="ico">▣</span>Projects</a>
+        <a href="#requirements" data-view="requirements"><span class="ico">☰</span>Requirements</a>
+        <a href="#tests" data-view="tests"><span class="ico">✓</span>Test Cases</a>
+        <a href="#sprints" data-view="sprints"><span class="ico">⟳</span>Sprints</a>
+        <a href="#board" data-view="board"><span class="ico">▦</span>Live Board</a>
+        <a href="#runs" data-view="runs"><span class="ico">▶</span>Test Runs</a>
+      </nav>
 
-  <form id="projectForm">
-    <strong>New Project</strong><br />
-    <input id="projName" placeholder="Project name" required />
-    <input id="projDesc" placeholder="Description (optional)" />
-    <button type="submit">Add</button>
-  </form>
+    <main class="content">
+      <!-- (Sinem) -->
+      <section class="view" id="view-projects">
+        <div class="view-head">
+          <h2>Projects &amp; Epics</h2>
+          <span class="fr">FR-01–04</span>
+        </div>
+        <div class="view-split">
+          <div class="side">
+          <form id="projectForm">
+            <strong>New Project</strong>
+            <input id="projName" placeholder="Project name" required />
+            <input id="projDesc" placeholder="Description (optional)" />
+            <button type="submit">Add</button>
+          </form>
+          </div>
+          <div class="list">
+          <div id="projects" class="grid-cards"></div>
+          </div>
+        </div>
+      </section>
+      <!-- (İlayda) -->
+      <section class="view" id="view-requirements">
+        <div class="view-head">
+          <h2>Requirements</h2>
+          <span class="fr">FR-05–08</span>
+        </div>
+        <div class="view-split">
+          <div class="side">
+          <form id="requirementForm">
+            <strong>New Requirement</strong>
+            <select id="reqEpic" required></select>
+            <input id="reqTitle" placeholder="Requirement title" required />
+            <select id="reqPriority">
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+              <option value="low">low</option>
+            </select>
+            <input id="reqDesc" placeholder="Description (optional)" style="width: 100%; box-sizing: border-box;" />
+            <textarea id="reqCriteria" rows="2" placeholder="Acceptance criteria (optional)"></textarea>
+            <button type="submit">Add Requirement</button>
+          </form>
 
-  <div id="projects"></div>
+          <div class="card">
+            <strong>Filter Requirements</strong>
+            <select id="filterEpic"><option value="">All Epics</option></select>
+            <select id="filterPriority">
+              <option value="">All Priorities</option>
+              <option value="high">high</option>
+              <option value="medium">medium</option>
+              <option value="low">low</option>
+            </select>
+            <select id="filterStatus">
+              <option value="">All Statuses</option>
+              <option value="waiting_for_tests">waiting_for_tests</option>
+              <option value="verified">verified</option>
+              <option value="failed">failed</option>
+            </select>
+            <input id="filterSearch" placeholder="Search title, description, criteria..." />
+            <button type="button" id="clearFilters">Clear</button>
+          </div>
+          </div>
+          <div class="list">
+          <div id="requirements"></div>
+          </div>
+        </div>
+      </section>
+      <!-- (Deniz) -->
+      <section class="view" id="view-tests">
+        <div class="view-head">
+          <h2>Test Cases</h2>
+          <span class="fr">FR-09–13</span>
+        </div>
+        <div class="view-split wide-side">
+          <div class="side">
+          <form id="testCaseForm">
+            <strong id="testFormHeading">New Test Case</strong>
 
-  <hr />
-  <!-- (İlayda) -->
-  <h2 id="sec-requirements">Requirements (FR-05–08)</h2>
+            <select id="tcRequirement" required></select>
 
-  <form id="requirementForm">
-    <strong>New Requirement</strong><br />
-    <select id="reqEpic" required></select>
-    <input id="reqTitle" placeholder="Requirement title" required />
-    <select id="reqPriority">
-      <option value="medium">medium</option>
-      <option value="high">high</option>
-      <option value="low">low</option>
-    </select><br />
-    <input id="reqDesc" placeholder="Description (optional)" style="width: 100%; box-sizing: border-box;" />
-    <textarea id="reqCriteria" rows="2" placeholder="Acceptance criteria (optional)"></textarea>
-    <button type="submit">Add Requirement</button>
-  </form>
+            <input id="tcTitle"
+              placeholder="Test case title" required />
 
-  <div class="card">
-    <strong>Filter Requirements</strong><br />
-    <select id="filterEpic"><option value="">All Epics</option></select>
-    <select id="filterPriority">
-      <option value="">All Priorities</option>
-      <option value="high">high</option>
-      <option value="medium">medium</option>
-      <option value="low">low</option>
-    </select>
-    <select id="filterStatus">
-      <option value="">All Statuses</option>
-      <option value="waiting_for_tests">waiting_for_tests</option>
-      <option value="verified">verified</option>
-      <option value="failed">failed</option>
-    </select>
-    <input id="filterSearch" placeholder="Search title, description, criteria..." />
-    <button type="button" id="clearFilters">Clear</button>
-  </div>
+            <textarea id="tcDescription" rows="2"
+              placeholder="Description (optional)"></textarea>
 
-  <div id="requirements"></div>
+            <div class="box">
+              <strong>Test Steps</strong>
+              <p class="muted">
+                Define the action and expected result for each step.
+              </p>
 
-  <hr />
-  <!-- (Deniz) -->
-  <h2 id="sec-tests">Test Cases (FR-09–13)</h2>
+              <div id="tcSteps"></div>
 
-  <form id="testCaseForm">
-    <strong id="testFormHeading">New Test Case</strong><br />
+              <button type="button" id="addTestStep">
+                + Add Step
+              </button>
+            </div>
 
-    <select id="tcRequirement" required></select>
+            <button type="submit" id="saveTestCase">
+              Add Test Case
+            </button>
 
-    <input id="tcTitle"
-      placeholder="Test case title" required />
+            <button type="button" id="cancelTestEdit"
+              class="hidden">
+              Cancel
+            </button>
+          </form>
 
-    <textarea id="tcDescription" rows="2"
-      placeholder="Description (optional)"></textarea>
-
-    <div class="box">
-      <strong>Test Steps</strong>
-      <p class="muted">
-        Define the action and expected result for each step.
-      </p>
-
-      <div id="tcSteps"></div>
-
-      <button type="button" id="addTestStep">
-        + Add Step
-      </button>
-    </div>
-
-    <button type="submit" id="saveTestCase">
-      Add Test Case
-    </button>
-
-    <button type="button" id="cancelTestEdit"
-      class="hidden">
-      Cancel
-    </button>
-  </form>
-
-  <div class="card">
-    <strong>Filter Test Cases</strong><br />
-    <select id="filterTestRequirement">
-      <option value="">All Requirements</option>
-    </select>
-  </div>
-
-  <div id="testCases"></div>
-
-  <hr />
-  <!-- (Kemal) -->
-  <h2 id="sec-sprints">Sprints (FR-14–17)</h2>
-
-  <form id="sprintForm">
-    <strong>New Sprint</strong><br />
-    <select id="sprintProject" required></select>
-    <input id="sprintName" placeholder="Sprint name" required />
-    <input id="sprintGoal" placeholder="Goal (optional)" />
-    <label class="muted">Start <input type="date" id="sprintStart" /></label>
-    <label class="muted">End <input type="date" id="sprintEnd" /></label>
-    <button type="submit">Add Sprint</button>
-  </form>
-
-  <div id="sprints"></div>
-
-  <hr />
-  <!-- (Arda) -->
-  <h2 id="sec-board">Execution &amp; Live Status (FR-18–24)</h2>
-
-  <div class="card">
-    <div class="row">
-      <strong>Live Status Board</strong>
-      <div>
-        <select id="boardEpicFilter">
-          <option value="">All Epics</option>
-        </select>
-        <!-- (Kemal) sprint filtresi -->
-        <select id="boardSprintFilter">
-          <option value="">All Sprints</option>
-        </select>
-        <button type="button" id="refreshBoardBtn">Refresh Board</button>
+          <div class="card">
+            <strong>Filter Test Cases</strong>
+            <select id="filterTestRequirement">
+              <option value="">All Requirements</option>
+            </select>
+          </div>
+          </div>
+          <div class="list">
+          <div id="testCases"></div>
+          </div>
+        </div>
+      </section>
+      <!-- (Kemal) -->
+      <section class="view" id="view-sprints">
+        <div class="view-head">
+          <h2>Sprints</h2>
+          <span class="fr">FR-14–17</span>
+        </div>
+        <div class="view-split">
+          <div class="side">
+          <form id="sprintForm">
+            <strong>New Sprint</strong>
+            <select id="sprintProject" required></select>
+            <input id="sprintName" placeholder="Sprint name" required />
+            <input id="sprintGoal" placeholder="Goal (optional)" />
+            <label class="muted">Start <input type="date" id="sprintStart" /></label>
+            <label class="muted">End <input type="date" id="sprintEnd" /></label>
+            <button type="submit">Add Sprint</button>
+          </form>
+          </div>
+          <div class="list">
+          <div id="sprints" class="grid-cards"></div>
+          </div>
+        </div>
+      </section>
+      <!-- (Arda) -->
+      <section class="view" id="view-board">
+        <div class="view-head">
+          <h2>Live Status Board</h2>
+          <span class="fr">FR-22–24</span>
+        </div>
+      <div class="card">
+        <div class="row">
+          <strong>Live Status Board</strong>
+          <div>
+            <select id="boardEpicFilter">
+              <option value="">All Epics</option>
+            </select>
+            <!-- (Kemal) sprint filtresi -->
+            <select id="boardSprintFilter">
+              <option value="">All Sprints</option>
+            </select>
+            <button type="button" id="refreshBoardBtn">Refresh Board</button>
+          </div>
+        </div>
+        <div id="boardSummary" class="muted"></div>
+        <div class="board-grid">
+          <div class="board-col">
+            <h3>Waiting for Tests <span id="countWaiting" class="badge badge-waiting">0</span></h3>
+            <div id="colWaiting"></div>
+          </div>
+          <div class="board-col">
+            <h3>Failed <span id="countFailed" class="badge badge-failed">0</span></h3>
+            <div id="colFailed"></div>
+          </div>
+          <div class="board-col">
+            <h3>Verified <span id="countVerified" class="badge badge-verified">0</span></h3>
+            <div id="colVerified"></div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div id="boardSummary" class="muted"></div>
-    <div class="board-grid">
-      <div class="board-col">
-        <h3>Waiting for Tests <span id="countWaiting" class="badge badge-waiting">0</span></h3>
-        <div id="colWaiting"></div>
-      </div>
-      <div class="board-col">
-        <h3>Failed <span id="countFailed" class="badge badge-failed">0</span></h3>
-        <div id="colFailed"></div>
-      </div>
-      <div class="board-col">
-        <h3>Verified <span id="countVerified" class="badge badge-verified">0</span></h3>
-        <div id="colVerified"></div>
-      </div>
-    </div>
+      </section>
+      <!-- (Arda) -->
+      <section class="view" id="view-runs">
+        <div class="view-head">
+          <h2>Test Runs</h2>
+          <span class="fr">FR-18–21, FR-24</span>
+        </div>
+        <div class="view-split wide-side">
+          <div class="side">
+          <form id="testRunForm">
+            <strong>Execute Test Case</strong>
+            <select id="execTestSelect" required>
+              <option value="">Select a test case to run</option>
+            </select>
+            <div id="execStepsContainer" class="box">
+              <span class="muted">Select a test case above to enter step results.</span>
+            </div>
+            <textarea id="execNotes" rows="2" placeholder="Run notes (optional)"></textarea>
+            <button type="submit" id="submitRunBtn" disabled>Submit Test Run</button>
+          </form>
+          </div>
+          <div class="list">
+          <div class="card">
+            <strong>Execution History</strong>
+            <div id="execHistoryList" class="box">
+              <span class="muted">Select a test case above to view its run history.</span>
+            </div>
+          </div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
-
-  <form id="testRunForm">
-    <strong>Execute Test Case</strong><br />
-    <select id="execTestSelect" required>
-      <option value="">Select a test case to run</option>
-    </select>
-    <div id="execStepsContainer" class="box">
-      <span class="muted">Select a test case above to enter step results.</span>
-    </div>
-    <textarea id="execNotes" rows="2" placeholder="Run notes (optional)"></textarea>
-    <button type="submit" id="submitRunBtn" disabled>Submit Test Run</button>
-  </form>
-
-  <div class="card">
-    <strong>Execution History</strong>
-    <div id="execHistoryList" class="box">
-      <span class="muted">Select a test case above to view its run history.</span>
-    </div>
-  </div>
-
-  </main>
 
   <script src="/ui/js/common.js"></script>
   <script src="/ui/js/projects.js"></script>
@@ -201,6 +248,7 @@
   <script src="/ui/js/testCases.js"></script>
   <script src="/ui/js/execution.js"></script>
   <script src="/ui/js/sprints.js"></script>
+  <script src="/ui/js/nav.js"></script>
   <script src="/ui/js/main.js"></script>
 </body>
 </html>

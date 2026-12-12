@@ -44,4 +44,5 @@
 ## UI
 
 - `src/ui/index.html` holds the markup, `src/ui/styles.css` the look, `src/ui/js/*.js` one script per feature, served from `/ui/`.
-- Scripts are classic (non-module) scripts loaded in order: `common.js` → feature files → `main.js`.
+- Scripts are classic (non-module) scripts loaded in order: `common.js` → feature files → `nav.js` → `main.js`.
+- Layout: top bar, left menu and one view at a time (`#projects`, `#requirements`, `#tests`, `#sprints`, `#board`, `#runs`); `nav.js` switches views from the URL hash. Inside a view, forms are on the left and the list on the right.

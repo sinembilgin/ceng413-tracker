@@ -24,7 +24,7 @@
 | Sprints (FR-14–17) | `src/routes/sprints.js`, `src/ui/js/sprints.js`, `tests/sprints.test.js` | |
 | Execution & Board (FR-18–24) | `src/routes/execution.js`, `src/ui/js/execution.js`, `tests/execution-live-status.test.js` | |
 | Status rules | `src/services/status.js` | `deriveTestStatus`, `deriveRequirementStatus`, `fetchLinkedTests` (used by requirements, sprints, board) |
-| UI shell & look | `src/ui/index.html`, `src/ui/styles.css`, `src/ui/js/common.js`, `src/ui/js/main.js` | Scripts load in order: common → features → main |
+| UI shell & look | `src/ui/index.html`, `src/ui/styles.css`, `src/ui/js/common.js`, `src/ui/js/nav.js`, `src/ui/js/main.js` | Scripts load in order: common → features → nav → main; `nav.js` shows one view at a time |
 | Config / secrets | environment only | Key names in `docs/ARCHITECTURE.md`; values live in VibeHub service settings, never in git |
 | Platform samples | `.vibehub/samples/` | Reference only — not the deployable app |
 | Agent maps | `AGENTS.md`, `PRODUCT.md`, `docs/` | Thin indexes — same change-set as code |
