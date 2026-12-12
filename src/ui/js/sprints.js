@@ -1,15 +1,18 @@
 // FR-14–17 Sprints UI
 
+// (Kemal)
 const sprintsEl = document.getElementById('sprints');
 const sprintProjectEl = document.getElementById('sprintProject');
 const boardSprintFilterEl = document.getElementById('boardSprintFilter');
 
+// (Kemal)
 // Bir sonraki durum ve butonda yazacak metin
 const NEXT_STATE = {
   planned: { state: 'active', label: 'Start Sprint' },
   active: { state: 'closed', label: 'Close Sprint' },
 };
 
+// (Kemal)
 // Durum rengine göre rozet (Arda'nın CSS sınıfları)
 function statusBadge(status) {
   const cls =
@@ -18,6 +21,7 @@ function statusBadge(status) {
   return `<span class="badge ${cls}">${escapeHtml(status)}</span>`;
 }
 
+// (Kemal)
 // Küçük yardımcı: JSON isteği at, hata varsa göster
 async function sprintApi(url, method, body) {
   const res = await fetch(url, {
@@ -33,6 +37,7 @@ async function sprintApi(url, method, body) {
   return true;
 }
 
+// (Kemal)
 async function loadSprints() {
   const projRes = await fetch('/api/projects');
   if (!projRes.ok) return;
@@ -146,6 +151,7 @@ async function loadSprints() {
   });
 }
 
+// (Kemal)
 // Yeni sprint formu
 document.getElementById('sprintForm').onsubmit = async (ev) => {
   ev.preventDefault();
@@ -172,11 +178,13 @@ boardSprintFilterEl.onchange = () => loadBoard();
 
 // Board ya da requirement listesi yenilenince sprintler de yenilensin
 const baseLoadBoard = loadBoard;
+// (Kemal)
 loadBoard = async function () {
   await baseLoadBoard();
   await loadSprints();
 };
 const baseLoadRequirements = loadRequirements;
+// (Kemal)
 loadRequirements = async function () {
   await baseLoadRequirements();
   await loadSprints();

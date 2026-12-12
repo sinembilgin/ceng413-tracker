@@ -1,5 +1,6 @@
 // FR-09–13 Test Cases UI
 
+// (Deniz)
 const tcForm = document.getElementById('testCaseForm');
 const tcRequirement = document.getElementById('tcRequirement');
 const tcTitle = document.getElementById('tcTitle');
@@ -12,6 +13,7 @@ let allRequirements = [];
 let editingTestId = null;
 let draftSteps = [];
 
+// (Deniz)
 async function testApi(url, method = 'GET', body) {
   const res = await fetch(url, {
     method,
@@ -28,6 +30,7 @@ async function testApi(url, method = 'GET', body) {
   return data;
 }
 
+// (Deniz)
 async function loadTestRequirements() {
   allRequirements = await testApi('/api/requirements');
 
@@ -62,6 +65,7 @@ async function loadTestRequirements() {
     allRequirements.length === 0;
 }
 
+// (Deniz)
 function readTestSteps() {
   tcSteps.querySelectorAll('.test-step').forEach((row, index) => {
     draftSteps[index].action =
@@ -72,6 +76,7 @@ function readTestSteps() {
   });
 }
 
+// (Deniz)
 function renderTestSteps() {
   tcSteps.innerHTML = draftSteps.map((step, index) => `
     <div class="test-step">
@@ -142,6 +147,7 @@ function renderTestSteps() {
   });
 }
 
+// (Deniz)
 function resetTestForm() {
   editingTestId = null;
   tcForm.reset();
@@ -162,6 +168,7 @@ function resetTestForm() {
   renderTestSteps();
 }
 
+// (Deniz)
 document.getElementById('addTestStep').onclick = () => {
   readTestSteps();
 
@@ -176,6 +183,7 @@ document.getElementById('addTestStep').onclick = () => {
 document.getElementById('cancelTestEdit').onclick =
   resetTestForm;
 
+// (Deniz)
 async function loadTestCases() {
   try {
     const query = tcFilter.value
@@ -311,6 +319,7 @@ async function loadTestCases() {
   }
 }
 
+// (Deniz)
 tcForm.onsubmit = async (ev) => {
   ev.preventDefault();
   readTestSteps();
@@ -362,6 +371,7 @@ tcForm.onsubmit = async (ev) => {
 
 tcFilter.onchange = loadTestCases;
 
+// (Deniz)
 async function refreshTestSection() {
   try {
     await loadTestRequirements();

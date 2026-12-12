@@ -11,16 +11,19 @@ const testCaseRoutes = require('./routes/testCases');
 const executionRoutes = require('./routes/execution');
 const sprintRoutes = require('./routes/sprints');
 
+// (Sinem)
 const app = express();
 const port = Number(process.env.PORT) || 8080;
 
 app.use(express.json());
 
+// (Sinem)
 // Health probes first (VibeHub checks these; no auth in front of them)
 app.get('/healthz', (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
+// (Sinem)
 app.get('/readyz', async (_req, res) => {
   try {
     if (usePg) {
@@ -33,12 +36,15 @@ app.get('/readyz', async (_req, res) => {
   }
 });
 
+// (Sinem)
 // UI: index.html plus its CSS/JS files from src/ui
 app.get('/', (_req, res) => {
   res.sendFile(path.join(__dirname, 'ui', 'index.html'));
 });
+// (Kemal)
 app.use('/ui', express.static(path.join(__dirname, 'ui')));
 
+// (Kemal)
 // Feature routers, all under /api
 app.use('/api', projectRoutes);      // FR-01–04
 app.use('/api', requirementRoutes);  // FR-05–08
@@ -46,6 +52,7 @@ app.use('/api', testCaseRoutes);     // FR-09–13
 app.use('/api', sprintRoutes);       // FR-14–17
 app.use('/api', executionRoutes);    // FR-18–24
 
+// (Sinem)
 if (require.main === module) {
   const server = app.listen(port, () => {
     console.log(`Server listening on port ${port}`);

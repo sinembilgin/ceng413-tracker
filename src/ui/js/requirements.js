@@ -1,5 +1,6 @@
 // FR-05–08 Requirements UI
 
+// (İlayda)
 const requirementsEl = document.getElementById('requirements');
 const reqEpicEl = document.getElementById('reqEpic');
 const filterEpicEl = document.getElementById('filterEpic');
@@ -7,6 +8,7 @@ const filterPriorityEl = document.getElementById('filterPriority');
 const filterStatusEl = document.getElementById('filterStatus');
 const filterSearchEl = document.getElementById('filterSearch');
 
+// (İlayda)
 function populateEpicSelects() {
   const prevCreate = reqEpicEl.value;
   const prevFilter = filterEpicEl.value;
@@ -28,6 +30,7 @@ function populateEpicSelects() {
   if (allEpics.some((e) => e.id === prevFilter)) filterEpicEl.value = prevFilter;
 }
 
+// (İlayda)
 async function loadRequirements() {
   const params = new URLSearchParams();
   if (filterEpicEl.value) params.set('epicId', filterEpicEl.value);
@@ -169,6 +172,7 @@ async function loadRequirements() {
   });
 }
 
+// (İlayda)
 document.getElementById('requirementForm').onsubmit = async (ev) => {
   ev.preventDefault();
   const epicId = reqEpicEl.value;
@@ -200,6 +204,7 @@ filterEpicEl.onchange = loadRequirements;
 filterPriorityEl.onchange = loadRequirements;
 filterStatusEl.onchange = loadRequirements;
 filterSearchEl.oninput = loadRequirements;
+// (İlayda)
 document.getElementById('clearFilters').onclick = () => {
   filterEpicEl.value = '';
   filterPriorityEl.value = '';

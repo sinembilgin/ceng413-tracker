@@ -1,7 +1,9 @@
 // FR-01–04 Projects & Epics UI
 
+// (Sinem)
 const projectsEl = document.getElementById('projects');
 
+// (Sinem)
 async function load() {
   const res = await fetch('/api/projects');
   if (!res.ok) return;
@@ -83,6 +85,7 @@ async function load() {
   await refreshTestSection();
 }
 
+// (Sinem)
 document.getElementById('projectForm').onsubmit = async (ev) => {
   ev.preventDefault();
   await fetch('/api/projects', {

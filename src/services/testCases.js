@@ -4,6 +4,7 @@
 
 const { pool, usePg, ensureSchema, testCases } = require('../db');
 
+// (Deniz, İlayda)
 function mapTestCaseRow(row) {
   return {
     id: row.id,
@@ -17,6 +18,7 @@ function mapTestCaseRow(row) {
   };
 }
 
+// (Deniz)
 async function findTestCase(id) {
   if (usePg) {
     await ensureSchema();

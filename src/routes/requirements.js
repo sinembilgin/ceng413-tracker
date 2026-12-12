@@ -5,8 +5,10 @@ const express = require('express');
 const { crypto, pool, usePg, ensureSchema, epics, requirements, testCases } = require('../db');
 const { deriveRequirementStatus, fetchLinkedTests } = require('../services/status');
 
+// (Kemal)
 const router = express.Router();
 
+// (İlayda)
 function mapRequirementRow(row, linkedTests = []) {
   return {
     id: row.id,
@@ -21,6 +23,7 @@ function mapRequirementRow(row, linkedTests = []) {
   };
 }
 
+// (İlayda)
 router.get('/requirements', async (req, res) => {
   const { epicId, projectId, priority, status, q } = req.query;
   const allowedPriorities = ['high', 'medium', 'low'];
@@ -128,6 +131,7 @@ router.get('/requirements', async (req, res) => {
   }
 });
 
+// (İlayda)
 router.get('/requirements/:id', async (req, res) => {
   try {
     if (usePg) {
@@ -175,6 +179,7 @@ router.get('/requirements/:id', async (req, res) => {
   }
 });
 
+// (İlayda)
 router.post('/epics/:epicId/requirements', async (req, res) => {
   const { title, description, acceptanceCriteria, priority } = req.body || {};
   const allowedPriorities = ['high', 'medium', 'low'];
@@ -251,6 +256,7 @@ router.post('/epics/:epicId/requirements', async (req, res) => {
   }
 });
 
+// (İlayda)
 router.patch('/requirements/:id', async (req, res) => {
   const { epicId, title, description, acceptanceCriteria, priority } =
     req.body || {};

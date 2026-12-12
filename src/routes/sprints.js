@@ -16,8 +16,10 @@ const {
 } = require('../db');
 const { deriveRequirementStatus, fetchLinkedTests } = require('../services/status');
 
+// (Kemal)
 const router = express.Router();
 
+// (Kemal)
 // Sprint durumları ve hangi durumdan hangisine geçilebileceği
 const SPRINT_TRANSITIONS = {
   planned: ['active'],
@@ -25,11 +27,13 @@ const SPRINT_TRANSITIONS = {
   closed: [],
 };
 
+// (Kemal)
 // Tarihleri DB'den "2026-12-12" formatında almak için ::text kullanıyoruz
 const SPRINT_COLUMNS = `id, project_id, name, goal,
   start_date::text AS start_date, end_date::text AS end_date,
   state, created_at`;
 
+// (Kemal)
 // DB satırını (snake_case) API cevabına (camelCase) çevirir
 function mapSprintRow(row) {
   return {
@@ -44,6 +48,7 @@ function mapSprintRow(row) {
   };
 }
 
+// (Kemal)
 // "YYYY-MM-DD" formatında gerçek bir tarih mi?
 function isValidDate(value) {
   return (
@@ -53,6 +58,7 @@ function isValidDate(value) {
   );
 }
 
+// (Kemal)
 // FR-14: Projeye yeni sprint aç
 router.post('/projects/:id/sprints', async (req, res) => {
   const { name, goal, startDate, endDate } = req.body || {};
@@ -120,6 +126,7 @@ router.post('/projects/:id/sprints', async (req, res) => {
   }
 });
 
+// (Kemal)
 // Projenin sprintlerini listele
 router.get('/projects/:id/sprints', async (req, res) => {
   try {
@@ -142,6 +149,7 @@ router.get('/projects/:id/sprints', async (req, res) => {
   }
 });
 
+// (Kemal)
 // FR-17: Sprint durumunu değiştir (planned -> active -> closed)
 router.patch('/sprints/:id/state', async (req, res) => {
   const { state } = req.body || {};
@@ -217,6 +225,7 @@ router.patch('/sprints/:id/state', async (req, res) => {
 
 // ---- Yardımcı fonksiyonlar (iki modda da çalışır) ----
 
+// (Kemal)
 // Sprinti bul; yoksa null döner
 async function getSprint(sprintId) {
   if (usePg) {
@@ -230,6 +239,7 @@ async function getSprint(sprintId) {
   return sprints.get(sprintId) || null;
 }
 
+// (Kemal)
 // Requirement'ın hangi projeye ait olduğunu bul (requirement -> epic -> proje)
 async function getRequirementProjectId(requirementId) {
   if (usePg) {
@@ -246,6 +256,7 @@ async function getRequirementProjectId(requirementId) {
   return epic ? epic.projectId : null;
 }
 
+// (Kemal)
 // Sprint detayı + içindeki requirement'lar ve canlı durumları
 router.get('/sprints/:id', async (req, res) => {
   try {
@@ -286,6 +297,7 @@ router.get('/sprints/:id', async (req, res) => {
   }
 });
 
+// (Kemal)
 // FR-15: Sprinte requirement ekle
 router.post('/sprints/:id/requirements', async (req, res) => {
   const { requirementId } = req.body || {};
@@ -334,6 +346,7 @@ router.post('/sprints/:id/requirements', async (req, res) => {
   }
 });
 
+// (Kemal)
 // FR-16: Sprintten requirement çıkar
 router.delete('/sprints/:id/requirements/:requirementId', async (req, res) => {
   try {
