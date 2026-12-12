@@ -1,6 +1,6 @@
 # Architecture
 
-- **Runtime & Stack:** Node.js with Express (`src/index.js`)
+- **Runtime & Stack:** Node.js with Express. `src/index.js` sets up the app and mounts one router per feature from `src/routes/`; shared rules live in `src/services/`, DB access in `src/db.js`
 - **Listen Port:** `PORT` environment variable (default `8080`)
 - **Probes:** `GET /healthz`, `GET /readyz`, `GET /`
 - **Container:** Multi-stage build using pinned `node:22-slim` image running as non-root user (`65532`)
@@ -11,12 +11,12 @@
 - PostgreSQL is used when `DATABASE_URL` is configured.
 - In-memory storage is used when `DATABASE_URL` is not configured.
 - PostgreSQL provides persistent storage across application restarts.
-- Database tables are initialized automatically by the application.
+- Database tables are initialized automatically by the application (`ensureSchema()` in `src/db.js`).
 
 ## Test Cases (FR-09–13)
 
-- Test Cases API routes are implemented in `src/index.js`.
-- The user interface is implemented in `src/ui/index.html`.
+- Test Cases API routes are implemented in `src/routes/testCases.js`.
+- The user interface is implemented in `src/ui/js/testCases.js`.
 - Test cases belong to existing requirements through `requirement_id`.
 - Ordered test steps are stored as JSONB in PostgreSQL.
 - Each test case and test step has a unique UUID.
@@ -26,8 +26,22 @@
 
 ## Execution & Live Status (FR-18–24)
 
-- Execution and Live Status API routes (`POST /api/test-cases/:id/runs`, `GET /api/test-cases/:id/runs`, `GET /api/board`) are implemented in `src/index.js`.
+- Execution and Live Status API routes (`POST /api/test-cases/:id/runs`, `GET /api/test-cases/:id/runs`, `GET /api/board`) are implemented in `src/routes/execution.js` (status rules in `src/services/status.js`).
 - Step results are stored as JSONB in the `test_runs` PostgreSQL table (`test_case_id` references `test_cases(id) ON DELETE CASCADE`).
 - Recording a run updates `test_runs` and `test_cases.status` atomically inside a PostgreSQL transaction (or in-memory `Map` collections when `DATABASE_URL` is unset).
 - Test status is derived from step results (`deriveTestStatus`), and requirement/board status is derived dynamically from linked test statuses (`deriveRequirementStatus`).
 - Automated tests are implemented in `tests/execution-live-status.test.js`.
+
+## Sprints (FR-14–17)
+
+- Sprint API routes are implemented in `src/routes/sprints.js`; UI in `src/ui/js/sprints.js`.
+- `sprints` table (`project_id` references `projects(id) ON DELETE CASCADE`) holds name, goal, optional dates and `state`.
+- `sprint_requirements` is the many-to-many link table; its composite primary key `(sprint_id, requirement_id)` blocks duplicates.
+- Requirement status inside a sprint is not stored: it is derived on every read with `deriveRequirementStatus`, so test results show up live.
+- `GET /api/board?sprintId=...` limits the board to one sprint.
+- Automated tests are implemented in `tests/sprints.test.js`.
+
+## UI
+
+- `src/ui/index.html` holds the markup, `src/ui/styles.css` the look, `src/ui/js/*.js` one script per feature, served from `/ui/`.
+- Scripts are classic (non-module) scripts loaded in order: `common.js` → feature files → `main.js`.

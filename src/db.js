@@ -23,6 +23,8 @@ const epics = new Map();
 const requirements = new Map();
 const testCases = new Map();
 const testRuns = new Map();
+const sprints = new Map();            // sprintId -> sprint (FR-14–17)
+const sprintRequirements = new Map(); // sprintId -> Set(requirementId)
 
 let dbInitialized = !usePg;
 let initPromise = null;
@@ -82,6 +84,28 @@ async function ensureSchema() {
         );
       `);
 
+      // FR-14–17: sprints and the sprint <-> requirement link table
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS sprints (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          goal TEXT NOT NULL DEFAULT '',
+          start_date DATE,
+          end_date DATE,
+          state TEXT NOT NULL DEFAULT 'planned',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS sprint_requirements (
+          sprint_id TEXT NOT NULL REFERENCES sprints(id) ON DELETE CASCADE,
+          requirement_id TEXT NOT NULL REFERENCES requirements(id) ON DELETE CASCADE,
+          added_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (sprint_id, requirement_id)
+        );
+      `);
+
       dbInitialized = true;
     })().catch((err) => {
       initPromise = null;
@@ -101,4 +125,6 @@ module.exports = {
   requirements,
   testCases,
   testRuns,
+  sprints,
+  sprintRequirements,
 };

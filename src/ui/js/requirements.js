@@ -1,0 +1,209 @@
+// FR-05–08 Requirements UI
+
+const requirementsEl = document.getElementById('requirements');
+const reqEpicEl = document.getElementById('reqEpic');
+const filterEpicEl = document.getElementById('filterEpic');
+const filterPriorityEl = document.getElementById('filterPriority');
+const filterStatusEl = document.getElementById('filterStatus');
+const filterSearchEl = document.getElementById('filterSearch');
+
+function populateEpicSelects() {
+  const prevCreate = reqEpicEl.value;
+  const prevFilter = filterEpicEl.value;
+
+  if (allEpics.length === 0) {
+    reqEpicEl.innerHTML = '<option value="">Create a project and epic first</option>';
+  } else {
+    reqEpicEl.innerHTML = allEpics
+      .map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.projectName)} — ${escapeHtml(e.title)}</option>`)
+      .join('');
+    if (allEpics.some((e) => e.id === prevCreate)) reqEpicEl.value = prevCreate;
+  }
+
+  filterEpicEl.innerHTML =
+    '<option value="">All Epics</option>' +
+    allEpics
+      .map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.projectName)} — ${escapeHtml(e.title)}</option>`)
+      .join('');
+  if (allEpics.some((e) => e.id === prevFilter)) filterEpicEl.value = prevFilter;
+}
+
+async function loadRequirements() {
+  const params = new URLSearchParams();
+  if (filterEpicEl.value) params.set('epicId', filterEpicEl.value);
+  if (filterPriorityEl.value) params.set('priority', filterPriorityEl.value);
+  if (filterStatusEl.value) params.set('status', filterStatusEl.value);
+  if (filterSearchEl.value.trim()) params.set('q', filterSearchEl.value.trim());
+
+  const query = params.toString();
+  const res = await fetch('/api/requirements' + (query ? `?${query}` : ''));
+  if (!res.ok) {
+    requirementsEl.innerHTML = '<p class="muted">Failed to load requirements.</p>';
+    return;
+  }
+
+  const list = await res.json();
+  requirementsEl.innerHTML = '';
+
+  if (list.length === 0) {
+    requirementsEl.innerHTML = '<p class="muted">No requirements found.</p>';
+    return;
+  }
+
+  for (const item of list) {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const epicOptions = allEpics
+      .map(
+        (e) =>
+          `<option value="${escapeHtml(e.id)}" ${e.id === item.epicId ? 'selected' : ''}>${escapeHtml(e.projectName)} — ${escapeHtml(e.title)}</option>`
+      )
+      .join('');
+
+    card.innerHTML = `
+      <div class="row">
+        <div>
+          <strong>${escapeHtml(item.title)}</strong>
+          <span class="badge">${escapeHtml(item.priority)}</span>
+          <span class="badge">${escapeHtml(item.status)}</span>
+          <div class="muted">Epic: ${escapeHtml(item.epicTitle || item.epicId)}</div>
+        </div>
+        <div>
+          <button type="button" data-edit-req="${escapeHtml(item.id)}">Edit</button>
+          <button type="button" data-tests-req="${escapeHtml(item.id)}">Linked Tests</button>
+        </div>
+      </div>
+      ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}
+      ${
+        item.acceptanceCriteria
+          ? `<div class="box"><strong>Acceptance Criteria:</strong><br />${escapeHtml(item.acceptanceCriteria)}</div>`
+          : ''
+      }
+      <form class="box hidden" data-edit-form="${escapeHtml(item.id)}">
+        <strong>Edit Requirement</strong><br />
+        <select name="epicId">${epicOptions}</select>
+        <input name="title" value="${escapeHtml(item.title)}" required />
+        <select name="priority">
+          <option value="high" ${item.priority === 'high' ? 'selected' : ''}>high</option>
+          <option value="medium" ${item.priority === 'medium' ? 'selected' : ''}>medium</option>
+          <option value="low" ${item.priority === 'low' ? 'selected' : ''}>low</option>
+        </select><br />
+        <input name="description" value="${escapeHtml(item.description)}" placeholder="Description" style="width: 100%; box-sizing: border-box;" />
+        <textarea name="acceptanceCriteria" rows="2" placeholder="Acceptance criteria">${escapeHtml(item.acceptanceCriteria)}</textarea>
+        <button type="submit">Save</button>
+        <button type="button" data-cancel-edit="${escapeHtml(item.id)}">Cancel</button>
+      </form>
+      <div class="box hidden" data-tests-box="${escapeHtml(item.id)}"></div>
+    `;
+    requirementsEl.appendChild(card);
+  }
+
+  requirementsEl.querySelectorAll('[data-edit-req]').forEach((btn) => {
+    btn.onclick = () => {
+      const form = requirementsEl.querySelector(`[data-edit-form="${btn.dataset.editReq}"]`);
+      form.classList.toggle('hidden');
+    };
+  });
+
+  requirementsEl.querySelectorAll('[data-cancel-edit]').forEach((btn) => {
+    btn.onclick = () => {
+      const form = requirementsEl.querySelector(`[data-edit-form="${btn.dataset.cancelEdit}"]`);
+      form.classList.add('hidden');
+    };
+  });
+
+  requirementsEl.querySelectorAll('[data-edit-form]').forEach((form) => {
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const id = form.dataset.editForm;
+      const res = await fetch(`/api/requirements/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          epicId: form.elements.epicId.value,
+          title: form.elements.title.value,
+          priority: form.elements.priority.value,
+          description: form.elements.description.value,
+          acceptanceCriteria: form.elements.acceptanceCriteria.value,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.error || 'Failed to update requirement');
+        return;
+      }
+      await loadRequirements();
+      await refreshTestSection();
+    };
+  });
+
+  requirementsEl.querySelectorAll('[data-tests-req]').forEach((btn) => {
+    btn.onclick = async () => {
+      const id = btn.dataset.testsReq;
+      const box = requirementsEl.querySelector(`[data-tests-box="${id}"]`);
+      if (!box.classList.contains('hidden')) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.innerHTML = 'Loading...';
+      box.classList.remove('hidden');
+      const res = await fetch(`/api/requirements/${encodeURIComponent(id)}`);
+      if (!res.ok) {
+        box.innerHTML = '<span class="muted">Failed to load linked tests.</span>';
+        return;
+      }
+      const detail = await res.json();
+      const tests = detail.linkedTests || [];
+      if (tests.length === 0) {
+        box.innerHTML = '<strong>Linked Tests:</strong> <span class="muted">No linked test cases yet.</span>';
+      } else {
+        box.innerHTML =
+          '<strong>Linked Tests:</strong><ul>' +
+          tests
+            .map((t) => `<li>${escapeHtml(t.title)} <em>(${escapeHtml(t.status)})</em></li>`)
+            .join('') +
+          '</ul>';
+      }
+    };
+  });
+}
+
+document.getElementById('requirementForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const epicId = reqEpicEl.value;
+  if (!epicId) {
+    alert('Please create a project and epic first.');
+    return;
+  }
+  const res = await fetch(`/api/epics/${encodeURIComponent(epicId)}/requirements`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: document.getElementById('reqTitle').value,
+      priority: document.getElementById('reqPriority').value,
+      description: document.getElementById('reqDesc').value,
+      acceptanceCriteria: document.getElementById('reqCriteria').value,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    alert(err.error || 'Failed to add requirement');
+    return;
+  }
+  ev.target.reset();
+  await loadRequirements();
+  await refreshTestSection();
+};
+
+filterEpicEl.onchange = loadRequirements;
+filterPriorityEl.onchange = loadRequirements;
+filterStatusEl.onchange = loadRequirements;
+filterSearchEl.oninput = loadRequirements;
+document.getElementById('clearFilters').onclick = () => {
+  filterEpicEl.value = '';
+  filterPriorityEl.value = '';
+  filterStatusEl.value = '';
+  filterSearchEl.value = '';
+  loadRequirements();
+};
