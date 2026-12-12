@@ -3,12 +3,28 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CENG413 Tracker — Projects, Epics, Requirements & Test Cases</title>
+  <title>CENG413 Tracker</title>
   <link rel="stylesheet" href="/ui/styles.css" />
 </head>
 <body>
-  <h1>CENG413 Tracker</h1>
-  <p class="sub">FR-01–24 · Projects, Requirements, Test Cases, Sprints & Live Status</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1>CENG413 Tracker</h1>
+        <p class="sub">Requirements, sprints and tests in one place</p>
+      </div>
+      <nav class="nav">
+        <a href="#sec-projects">Projects</a>
+        <a href="#sec-requirements">Requirements</a>
+        <a href="#sec-tests">Test Cases</a>
+        <a href="#sec-sprints">Sprints</a>
+        <a href="#sec-board">Board</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+  <h2 id="sec-projects">Projects &amp; Epics (FR-01–04)</h2>
 
   <form id="projectForm">
     <strong>New Project</strong><br />
@@ -20,7 +36,7 @@
   <div id="projects"></div>
 
   <hr />
-  <h2>Requirements (FR-05–08)</h2>
+  <h2 id="sec-requirements">Requirements (FR-05–08)</h2>
 
   <form id="requirementForm">
     <strong>New Requirement</strong><br />
@@ -57,8 +73,8 @@
 
   <div id="requirements"></div>
 
-    <hr />
-  <h2>Test Cases (FR-09–13)</h2>
+  <hr />
+  <h2 id="sec-tests">Test Cases (FR-09–13)</h2>
 
   <form id="testCaseForm">
     <strong id="testFormHeading">New Test Case</strong><br />
@@ -104,7 +120,7 @@
   <div id="testCases"></div>
 
   <hr />
-  <h2>Sprints (FR-14–17)</h2>
+  <h2 id="sec-sprints">Sprints (FR-14–17)</h2>
 
   <form id="sprintForm">
     <strong>New Sprint</strong><br />
@@ -119,7 +135,7 @@
   <div id="sprints"></div>
 
   <hr />
-  <h2>Execution & Live Status (FR-18–24)</h2>
+  <h2 id="sec-board">Execution &amp; Live Status (FR-18–24)</h2>
 
   <div class="card">
     <div class="row">
@@ -169,6 +185,8 @@
       <span class="muted">Select a test case above to view its run history.</span>
     </div>
   </div>
+
+  </main>
 
   <script src="/ui/js/common.js"></script>
   <script src="/ui/js/projects.js"></script>
