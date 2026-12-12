@@ -1,3 +1,7 @@
+// Module: FR-01–04 Projects & Epics API Routes
+// Owner: Sinem Bilgin
+// Description: Handles project creation, listing, updates, archiving, and epic management.
+
 const express = require('express');
 const { crypto, pool, usePg, ensureSchema, projects, epics } = require('../db');
 

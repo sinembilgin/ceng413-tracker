@@ -1,3 +1,7 @@
+// Module: Shared Database & In-Memory Store
+// Refactored by: Sinem Bilgin
+// Description: Centralized PostgreSQL connection pool, schema initialization, and fallback in-memory Maps.
+
 const crypto = require('crypto');
 const { Pool } = require('pg');
 
