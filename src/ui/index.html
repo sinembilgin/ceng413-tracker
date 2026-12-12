@@ -26,6 +26,7 @@
         <a href="#sprints" data-view="sprints"><span class="ico">⟳</span>Sprints</a>
         <a href="#board" data-view="board"><span class="ico">▦</span>Live Board</a>
         <a href="#runs" data-view="runs"><span class="ico">▶</span>Test Runs</a>
+        <a href="#history" data-view="history"><span class="ico">⑂</span>History</a>
       </nav>
 
     <main class="content">
@@ -239,6 +240,22 @@
           </div>
         </div>
       </section>
+      <!-- (Kemal) History: git-graph style timeline, one lane per requirement -->
+      <section class="view" id="view-history">
+        <div class="view-head">
+          <h2>History</h2>
+          <span class="fr">FR-24 · Traceability</span>
+        </div>
+        <div class="card">
+          <div class="hist-filters">
+            <select id="historyProject"></select>
+            <button type="button" id="refreshHistoryBtn">Refresh</button>
+            <span class="muted" id="historyCount"></span>
+          </div>
+          <div class="hist-legend" id="historyLegend"></div>
+          <div class="hist-graph" id="historyGraph"></div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -248,6 +265,7 @@
   <script src="/ui/js/testCases.js"></script>
   <script src="/ui/js/execution.js"></script>
   <script src="/ui/js/sprints.js"></script>
+  <script src="/ui/js/history.js"></script>
   <script src="/ui/js/nav.js"></script>
   <script src="/ui/js/main.js"></script>
 </body>

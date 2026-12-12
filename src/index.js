@@ -10,6 +10,7 @@ const requirementRoutes = require('./routes/requirements');
 const testCaseRoutes = require('./routes/testCases');
 const executionRoutes = require('./routes/execution');
 const sprintRoutes = require('./routes/sprints');
+const historyRoutes = require('./routes/history');
 
 // (Sinem)
 const app = express();
@@ -51,6 +52,7 @@ app.use('/api', requirementRoutes);  // FR-05–08
 app.use('/api', testCaseRoutes);     // FR-09–13
 app.use('/api', sprintRoutes);       // FR-14–17
 app.use('/api', executionRoutes);    // FR-18–24
+app.use('/api', historyRoutes);      // FR-24 history (traceability graph)
 
 // (Sinem)
 if (require.main === module) {

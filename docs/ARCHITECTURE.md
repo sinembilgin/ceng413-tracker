@@ -41,8 +41,14 @@
 - `GET /api/board?sprintId=...` limits the board to one sprint.
 - Automated tests are implemented in `tests/sprints.test.js`.
 
+## History graph (FR-24)
+
+- `GET /api/projects/:id/history` (`src/routes/history.js`) reads the project's requirements, test cases, test runs and sprints (PostgreSQL or memory) and `buildHistory` (`src/services/history.js`) turns them into one event list, newest first, plus the lanes (requirements in creation order).
+- Nothing new is stored: events come from existing `created_at` / `executed_at` columns. Projects, epics and sprint state changes have no timestamps, so they are not events.
+- UI (`src/ui/js/history.js`): inline SVG for lines and dots, one HTML row per event as the hover/click target; text is set with `textContent`.
+
 ## UI
 
 - `src/ui/index.html` holds the markup, `src/ui/styles.css` the look, `src/ui/js/*.js` one script per feature, served from `/ui/`.
 - Scripts are classic (non-module) scripts loaded in order: `common.js` → feature files → `nav.js` → `main.js`.
-- Layout: top bar, left menu and one view at a time (`#projects`, `#requirements`, `#tests`, `#sprints`, `#board`, `#runs`); `nav.js` switches views from the URL hash. Inside a view, forms are on the left and the list on the right.
+- Layout: top bar, left menu and one view at a time (`#projects`, `#requirements`, `#tests`, `#sprints`, `#board`, `#runs`, `#history`); `nav.js` switches views from the URL hash. Inside a view, forms are on the left and the list on the right.

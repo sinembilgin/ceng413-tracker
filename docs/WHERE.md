@@ -22,6 +22,7 @@
 | Requirements (FR-05–08) | `src/routes/requirements.js`, `src/ui/js/requirements.js`, `tests/requirements.test.js` | |
 | Test Cases (FR-09–13) | `src/routes/testCases.js`, `src/services/testCases.js`, `src/ui/js/testCases.js`, `tests/test-cases.test.js` | `services/testCases.js` = test case lookup shared with execution |
 | Sprints (FR-14–17) | `src/routes/sprints.js`, `src/ui/js/sprints.js`, `tests/sprints.test.js` | |
+| History graph (FR-24) | `src/routes/history.js`, `src/services/history.js`, `src/ui/js/history.js`, `tests/history.test.js` | `buildHistory` turns project data into events |
 | Execution & Board (FR-18–24) | `src/routes/execution.js`, `src/ui/js/execution.js`, `tests/execution-live-status.test.js` | |
 | Status rules | `src/services/status.js` | `deriveTestStatus`, `deriveRequirementStatus`, `fetchLinkedTests` (used by requirements, sprints, board) |
 | UI shell & look | `src/ui/index.html`, `src/ui/styles.css`, `src/ui/js/common.js`, `src/ui/js/nav.js`, `src/ui/js/main.js` | Scripts load in order: common → features → nav → main; `nav.js` shows one view at a time |
