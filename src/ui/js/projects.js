@@ -26,7 +26,7 @@ async function load() {
         </div>
         <div>
           <button data-rename="${escapeHtml(p.id)}">Rename</button>
-          <button data-archive="${escapeHtml(p.id)}">Archive</button>
+          <button class="danger" data-archive="${escapeHtml(p.id)}">Archive</button>
         </div>
       </div>
       <ul class="epics">

@@ -101,14 +101,14 @@ async function loadRequirements() {
     detail.className = 'detail-row';
     detail.innerHTML = `<td colspan="6">
       <form class="box hidden" data-edit-form="${escapeHtml(item.id)}">
-        <strong>Edit Requirement</strong><br />
+        <strong>Edit Requirement</strong>
         <select name="epicId">${epicOptions}</select>
         <input name="title" value="${escapeHtml(item.title)}" required />
         <select name="priority">
           <option value="high" ${item.priority === 'high' ? 'selected' : ''}>high</option>
           <option value="medium" ${item.priority === 'medium' ? 'selected' : ''}>medium</option>
           <option value="low" ${item.priority === 'low' ? 'selected' : ''}>low</option>
-        </select><br />
+        </select>
         <input name="description" value="${escapeHtml(item.description)}" placeholder="Description" style="width: 100%; box-sizing: border-box;" />
         <textarea name="acceptanceCriteria" rows="2" placeholder="Acceptance criteria">${escapeHtml(item.acceptanceCriteria)}</textarea>
         <button type="submit">Save</button>
@@ -120,10 +120,24 @@ async function loadRequirements() {
   }
   requirementsEl.appendChild(table);
 
+  // (Kemal) Show which row is open: the pressed button and the row get an "open" look
+  // (aria-expanded is also read by screen readers). Called after every open/close.
+  function syncOpenState(id) {
+    const editOpen = !requirementsEl.querySelector(`[data-edit-form="${id}"]`).classList.contains('hidden');
+    const testsOpen = !requirementsEl.querySelector(`[data-tests-box="${id}"]`).classList.contains('hidden');
+    const editBtn = requirementsEl.querySelector(`[data-edit-req="${id}"]`);
+    editBtn.setAttribute('aria-expanded', String(editOpen));
+    requirementsEl.querySelector(`[data-tests-req="${id}"]`).setAttribute('aria-expanded', String(testsOpen));
+    const row = editBtn.closest('tr');
+    row.classList.toggle('is-open', editOpen || testsOpen);
+    row.nextElementSibling.classList.toggle('is-open', editOpen || testsOpen);
+  }
+
   requirementsEl.querySelectorAll('[data-edit-req]').forEach((btn) => {
     btn.onclick = () => {
       const form = requirementsEl.querySelector(`[data-edit-form="${btn.dataset.editReq}"]`);
       form.classList.toggle('hidden');
+      syncOpenState(btn.dataset.editReq);
     };
   });
 
@@ -131,6 +145,7 @@ async function loadRequirements() {
     btn.onclick = () => {
       const form = requirementsEl.querySelector(`[data-edit-form="${btn.dataset.cancelEdit}"]`);
       form.classList.add('hidden');
+      syncOpenState(btn.dataset.cancelEdit);
     };
   });
 
@@ -165,10 +180,12 @@ async function loadRequirements() {
       const box = requirementsEl.querySelector(`[data-tests-box="${id}"]`);
       if (!box.classList.contains('hidden')) {
         box.classList.add('hidden');
+        syncOpenState(id);
         return;
       }
       box.innerHTML = 'Loading...';
       box.classList.remove('hidden');
+      syncOpenState(id);
       const res = await fetch(`/api/requirements/${encodeURIComponent(id)}`);
       if (!res.ok) {
         box.innerHTML = '<span class="muted">Failed to load linked tests.</span>';

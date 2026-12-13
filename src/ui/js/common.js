@@ -36,7 +36,7 @@ function statusBadge(status) {
 // Priority is not a status, so it looks different: plain text + 1/2/3 small bars
 function priorityTag(priority) {
   return `<span class="priority priority-${escapeHtml(priority)}" title="Priority: ${escapeHtml(priority)}">` +
-    `<span class="bars"><i></i><i></i><i></i></span>${escapeHtml(priority)}</span>`;
+    `<i></i><i></i><i></i>${escapeHtml(priority)}</span>`;
 }
 
 // (İlayda)
