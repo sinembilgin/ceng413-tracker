@@ -1,5 +1,6 @@
 // FR-09–13 Test Cases UI
 
+// (Deniz)
 const tcForm = document.getElementById('testCaseForm');
 const tcRequirement = document.getElementById('tcRequirement');
 const tcTitle = document.getElementById('tcTitle');
@@ -12,6 +13,7 @@ let allRequirements = [];
 let editingTestId = null;
 let draftSteps = [];
 
+// (Deniz)
 async function testApi(url, method = 'GET', body) {
   const res = await fetch(url, {
     method,
@@ -28,6 +30,7 @@ async function testApi(url, method = 'GET', body) {
   return data;
 }
 
+// (Deniz)
 async function loadTestRequirements() {
   allRequirements = await testApi('/api/requirements');
 
@@ -62,6 +65,7 @@ async function loadTestRequirements() {
     allRequirements.length === 0;
 }
 
+// (Deniz)
 function readTestSteps() {
   tcSteps.querySelectorAll('.test-step').forEach((row, index) => {
     draftSteps[index].action =
@@ -72,24 +76,25 @@ function readTestSteps() {
   });
 }
 
+// (Deniz)
 function renderTestSteps() {
   tcSteps.innerHTML = draftSteps.map((step, index) => `
     <div class="test-step">
       <div class="row">
         <span class="step-number">Step ${index + 1}</span>
         <div>
-          <button type="button" data-up="${index}"
-            ${index === 0 ? 'disabled' : ''}>Up</button>
+          <!-- (Kemal) small icon buttons; aria-label says what they do for screen readers -->
+          <button type="button" class="icon-btn" data-up="${index}"
+            aria-label="Move step up" title="Move up"
+            ${index === 0 ? 'disabled' : ''}>↑</button>
 
-          <button type="button" data-down="${index}"
-            ${index === draftSteps.length - 1 ? 'disabled' : ''}>
-            Down
-          </button>
+          <button type="button" class="icon-btn" data-down="${index}"
+            aria-label="Move step down" title="Move down"
+            ${index === draftSteps.length - 1 ? 'disabled' : ''}>↓</button>
 
-          <button type="button" data-remove="${index}"
-            ${draftSteps.length === 1 ? 'disabled' : ''}>
-            Remove
-          </button>
+          <button type="button" class="icon-btn icon-danger" data-remove="${index}"
+            aria-label="Remove step" title="Remove step"
+            ${draftSteps.length === 1 ? 'disabled' : ''}>×</button>
         </div>
       </div>
 
@@ -142,6 +147,7 @@ function renderTestSteps() {
   });
 }
 
+// (Deniz)
 function resetTestForm() {
   editingTestId = null;
   tcForm.reset();
@@ -162,6 +168,7 @@ function resetTestForm() {
   renderTestSteps();
 }
 
+// (Deniz)
 document.getElementById('addTestStep').onclick = () => {
   readTestSteps();
 
@@ -176,6 +183,7 @@ document.getElementById('addTestStep').onclick = () => {
 document.getElementById('cancelTestEdit').onclick =
   resetTestForm;
 
+// (Deniz)
 async function loadTestCases() {
   try {
     const query = tcFilter.value
@@ -200,7 +208,7 @@ async function loadTestCases() {
           <div class="row">
             <div>
               <strong>${escapeHtml(item.title)}</strong>
-              <span class="badge">${escapeHtml(item.status)}</span>
+              ${statusBadge(item.status)}
 
               <div class="muted">
                 Requirement:
@@ -210,14 +218,14 @@ async function loadTestCases() {
 
             <div>
               <button type="button"
-                data-edit-test="${escapeHtml(item.id)}">
-                Edit
-              </button>
+                data-edit-test="${escapeHtml(item.id)}">${icon('edit')}Edit</button>
 
+              <!-- (Kemal) "Duplicate" = makes a new copy (clearer than "Copy") -->
               <button type="button"
-                data-copy-test="${escapeHtml(item.id)}">
-                Copy
-              </button>
+                data-copy-test="${escapeHtml(item.id)}">${icon('copy')}Duplicate</button>
+
+              <button type="button" class="danger"
+                data-delete-test="${escapeHtml(item.id)}">${icon('trash')}Delete</button>
             </div>
           </div>
 
@@ -305,12 +313,36 @@ async function loadTestCases() {
         };
       });
 
+    // (Kemal) Delete asks once on the button itself (no browser pop-up):
+    // 1st click -> "Click again to delete", 2nd click -> deletes.
+    testCasesEl.querySelectorAll('[data-delete-test]')
+      .forEach((btn) => {
+        btn.onclick = async () => {
+          if (!btn.dataset.sure) {
+            btn.dataset.sure = 'yes';
+            btn.innerHTML = icon('trash') + 'Click again to delete';
+            return;
+          }
+
+          btn.disabled = true;
+
+          try {
+            await fetch('/api/test-cases/' + encodeURIComponent(btn.dataset.deleteTest), { method: 'DELETE' });
+            await loadRequirements();
+            await loadTestCases();
+          } catch (err) {
+            alert(err.message);
+          }
+        };
+      });
+
   } catch (err) {
     testCasesEl.textContent =
       'Failed to load test cases: ' + err.message;
   }
 }
 
+// (Deniz)
 tcForm.onsubmit = async (ev) => {
   ev.preventDefault();
   readTestSteps();
@@ -362,6 +394,7 @@ tcForm.onsubmit = async (ev) => {
 
 tcFilter.onchange = loadTestCases;
 
+// (Deniz)
 async function refreshTestSection() {
   try {
     await loadTestRequirements();

@@ -1,5 +1,6 @@
 // FR-18–24 Execution & Live Status UI
 
+// (Arda)
 const boardEpicFilterEl = document.getElementById('boardEpicFilter');
 const boardSummaryEl = document.getElementById('boardSummary');
 const colWaitingEl = document.getElementById('colWaiting');
@@ -13,6 +14,7 @@ const execHistoryListEl = document.getElementById('execHistoryList');
 
 let execCasesCache = [];
 
+// (Arda)
 function renderBoardColumn(container, items) {
   if (!items || items.length === 0) {
     container.innerHTML = '<p class="muted">None</p>';
@@ -21,7 +23,7 @@ function renderBoardColumn(container, items) {
   container.innerHTML = items.map((item) => `
     <div class="board-item">
       <strong>${escapeHtml(item.title)}</strong>
-      <span class="badge">${escapeHtml(item.priority)}</span>
+      ${priorityTag(item.priority)}
       <div class="muted">Epic: ${escapeHtml(item.epicTitle || item.epicId)}</div>
       <div class="muted">
         Tests: ${item.testSummary.total}
@@ -31,6 +33,7 @@ function renderBoardColumn(container, items) {
   `).join('');
 }
 
+// (Arda)
 async function loadBoard() {
   const prevEpic = boardEpicFilterEl.value;
   boardEpicFilterEl.innerHTML =
@@ -44,6 +47,7 @@ async function loadBoard() {
 
   const params = new URLSearchParams();
   if (boardEpicFilterEl.value) params.set('epicId', boardEpicFilterEl.value);
+  // (Kemal) board'u seçili sprinte göre filtrele
   const sprintSelect = document.getElementById('boardSprintFilter');
   if (sprintSelect.value) params.set('sprintId', sprintSelect.value);
   const query = params.toString() ? `?${params}` : '';
@@ -64,6 +68,7 @@ async function loadBoard() {
   renderBoardColumn(colVerifiedEl, data.columns.verified);
 }
 
+// (Arda)
 async function loadExecutionTestCases() {
   const res = await fetch('/api/test-cases');
   if (!res.ok) return;
@@ -96,6 +101,7 @@ async function loadExecutionTestCases() {
   }
 }
 
+// (Arda)
 function renderExecutionSteps(testCase) {
   if (!testCase) {
     execStepsContainerEl.innerHTML = '<span class="muted">Select a test case above to enter step results.</span>';
@@ -119,6 +125,7 @@ function renderExecutionSteps(testCase) {
   `).join('');
 }
 
+// (Arda)
 function renderExecutionHistory(runs) {
   if (!runs || runs.length === 0) {
     execHistoryListEl.innerHTML = '<span class="muted">No runs recorded for this test case yet.</span>';
@@ -126,12 +133,11 @@ function renderExecutionHistory(runs) {
   }
 
   execHistoryListEl.innerHTML = runs.map((run) => {
-    const badgeClass = run.status === 'passed' ? 'badge-passed' : 'badge-failed';
     const timeText = new Date(run.executedAt).toLocaleString();
     return `
       <div class="test-step">
         <div class="row">
-          <strong>Run Result: <span class="badge ${badgeClass}">${escapeHtml(run.status)}</span></strong>
+          <strong>Run Result: ${statusBadge(run.status)}</strong>
           <span class="muted">${escapeHtml(timeText)}</span>
         </div>
         ${run.notes ? `<p>Notes: ${escapeHtml(run.notes)}</p>` : ''}
@@ -139,7 +145,7 @@ function renderExecutionHistory(runs) {
           ${run.stepResults.map((sr) => `
             <li>
               <strong>${escapeHtml(sr.action)}</strong> →
-              <span class="badge ${sr.status === 'passed' ? 'badge-passed' : 'badge-failed'}">${escapeHtml(sr.status)}</span>
+              ${statusBadge(sr.status)}
               ${sr.actualResult ? `<span class="muted">(${escapeHtml(sr.actualResult)})</span>` : ''}
             </li>
           `).join('')}
@@ -149,6 +155,7 @@ function renderExecutionHistory(runs) {
   }).join('');
 }
 
+// (Arda)
 async function loadExecutionHistory(testCaseId) {
   if (!testCaseId) {
     execHistoryListEl.innerHTML = '<span class="muted">Select a test case above to view its run history.</span>';
@@ -160,6 +167,7 @@ async function loadExecutionHistory(testCaseId) {
   renderExecutionHistory(runs);
 }
 
+// (Arda)
 execTestSelectEl.onchange = async () => {
   const id = execTestSelectEl.value;
   const selected = execCasesCache.find((tc) => tc.id === id) || null;
@@ -168,11 +176,13 @@ execTestSelectEl.onchange = async () => {
 };
 
 boardEpicFilterEl.onchange = loadBoard;
+// (Arda)
 document.getElementById('refreshBoardBtn').onclick = async () => {
   await loadBoard();
   await loadExecutionTestCases();
 };
 
+// (Arda)
 document.getElementById('testRunForm').onsubmit = async (ev) => {
   ev.preventDefault();
   const testCaseId = execTestSelectEl.value;
@@ -212,6 +222,7 @@ document.getElementById('testRunForm').onsubmit = async (ev) => {
 };
 
 const baseLoadTestCases = loadTestCases;
+// (Arda)
 loadTestCases = async function () {
   await baseLoadTestCases();
   await loadExecutionTestCases();

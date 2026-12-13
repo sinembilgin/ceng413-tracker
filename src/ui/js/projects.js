@@ -1,7 +1,9 @@
 // FR-01–04 Projects & Epics UI
 
+// (Sinem)
 const projectsEl = document.getElementById('projects');
 
+// (Sinem)
 async function load() {
   const res = await fetch('/api/projects');
   if (!res.ok) return;
@@ -17,28 +19,32 @@ async function load() {
     const card = document.createElement('div');
     card.className = 'card';
     card.innerHTML = `
-      <div class="row">
-        <div>
-          <strong>${escapeHtml(p.name)}</strong>
-          ${p.description ? `<span>— ${escapeHtml(p.description)}</span>` : ''}
-        </div>
-        <div>
-          <button data-rename="${escapeHtml(p.id)}">Rename</button>
-          <button data-archive="${escapeHtml(p.id)}">Archive</button>
-        </div>
+      <!-- (Kemal) name on the left, Rename / Archive in the top-right corner of the card -->
+      <div class="card-head">
+        <strong>${escapeHtml(p.name)}</strong>
+        <!-- icon-only buttons; title = tooltip on hover, aria-label = name for screen readers -->
+        <button class="icon-btn" data-rename="${escapeHtml(p.id)}" data-name="${escapeHtml(p.name)}"
+          title="Rename project" aria-label="Rename project">${icon('edit')}</button>
+        <button class="icon-btn icon-danger" data-archive="${escapeHtml(p.id)}"
+          title="Archive project" aria-label="Archive project">${icon('archive')}</button>
       </div>
-      <form class="epics" data-epic-form="${escapeHtml(p.id)}">
-        <input name="title" placeholder="New epic title" required />
-        <select name="priority">
-          <option value="medium">medium</option>
-          <option value="high">high</option>
-          <option value="low">low</option>
-        </select>
-        <button type="submit">Add Epic</button>
-      </form>
+      ${p.description ? `<p class="muted">${escapeHtml(p.description)}</p>` : ''}
       <ul class="epics">
         ${epics.map((e) => `<li>${escapeHtml(e.title)} <em>(${escapeHtml(e.priority)})</em></li>`).join('')}
       </ul>
+      <!-- (Kemal) form stays hidden until "+ Add epic" is clicked -->
+      <details class="add-inline">
+        <summary>+ Add epic</summary>
+        <form class="epics" data-epic-form="${escapeHtml(p.id)}">
+          <input name="title" placeholder="New epic title" required />
+          <select name="priority">
+            <option value="medium">medium</option>
+            <option value="high">high</option>
+            <option value="low">low</option>
+          </select>
+          <button type="submit">Add Epic</button>
+        </form>
+      </details>
     `;
     projectsEl.appendChild(card);
   }
@@ -50,16 +56,12 @@ async function load() {
     };
   });
 
+  // (Kemal) Rename: fill the modal with the current name and open it
   projectsEl.querySelectorAll('[data-rename]').forEach((btn) => {
-    btn.onclick = async () => {
-      const next = prompt('New project name:');
-      if (!next || !next.trim()) return;
-      await fetch(`/api/projects/${encodeURIComponent(btn.dataset.rename)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: next.trim() }),
-      });
-      load();
+    btn.onclick = () => {
+      renameForm.dataset.id = btn.dataset.rename;
+      document.getElementById('renameName').value = btn.dataset.name;
+      openModal('dlgRename');
     };
   });
 
@@ -83,6 +85,7 @@ async function load() {
   await refreshTestSection();
 }
 
+// (Sinem)
 document.getElementById('projectForm').onsubmit = async (ev) => {
   ev.preventDefault();
   await fetch('/api/projects', {
@@ -94,5 +97,18 @@ document.getElementById('projectForm').onsubmit = async (ev) => {
     }),
   });
   ev.target.reset();
+  load();
+};
+
+// (Kemal) Saves the new name; reset() closes the modal (see modal.js)
+const renameForm = document.getElementById('renameForm');
+renameForm.onsubmit = async (ev) => {
+  ev.preventDefault();
+  await fetch(`/api/projects/${encodeURIComponent(renameForm.dataset.id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: document.getElementById('renameName').value.trim() }),
+  });
+  renameForm.reset();
   load();
 };

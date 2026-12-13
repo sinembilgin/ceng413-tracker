@@ -16,8 +16,10 @@ const {
 const { deriveTestStatus, deriveRequirementStatus, fetchLinkedTests } = require('../services/status');
 const { findTestCase } = require('../services/testCases');
 
+// (Kemal)
 const router = express.Router();
 
+// (Arda)
 function mapTestRunRow(row) {
   return {
     id: row.id,
@@ -29,6 +31,7 @@ function mapTestRunRow(row) {
   };
 }
 
+// (Arda)
 function buildStepResults(testSteps, submittedResults) {
   if (!Array.isArray(submittedResults) || submittedResults.length === 0) {
     throw new Error('Step results are required');
@@ -71,6 +74,7 @@ function buildStepResults(testSteps, submittedResults) {
   });
 }
 
+// (Arda)
 async function recordTestRun(testCase, testRun) {
   if (usePg) {
     await ensureSchema();
@@ -113,6 +117,7 @@ async function recordTestRun(testCase, testRun) {
   return testRun;
 }
 
+// (Arda)
 // Execute a test case and record step results (FR-18–21)
 router.post('/test-cases/:id/runs', async (req, res) => {
   const { stepResults, notes } = req.body || {};
@@ -161,6 +166,7 @@ router.post('/test-cases/:id/runs', async (req, res) => {
   }
 });
 
+// (Arda)
 // List execution history for a test case (FR-24)
 router.get('/test-cases/:id/runs', async (req, res) => {
   try {
@@ -191,9 +197,10 @@ router.get('/test-cases/:id/runs', async (req, res) => {
   }
 });
 
+// (Arda)
 // Live status board summary and columns (FR-22–23)
 router.get('/board', async (req, res) => {
-  const { projectId, epicId, sprintId } = req.query;
+  const { projectId, epicId, sprintId } = req.query; // sprintId: (Kemal)
 
   try {
     let items = [];
@@ -211,7 +218,7 @@ router.get('/board', async (req, res) => {
         params.push(epicId);
         conditions.push(`r.epic_id = $${params.length}`);
       }
-      // Sadece bu sprintteki requirement'lar
+      // (Kemal) Sadece bu sprintteki requirement'lar
       if (sprintId) {
         params.push(sprintId);
         conditions.push(
@@ -278,6 +285,7 @@ router.get('/board', async (req, res) => {
         .filter((item) => {
           if (projectId && item.projectId !== projectId) return false;
           if (epicId && item.epicId !== epicId) return false;
+          // (Kemal) sprint filtresi
           if (sprintId) {
             const ids = sprintRequirements.get(sprintId) || new Set();
             if (!ids.has(item.id)) return false;

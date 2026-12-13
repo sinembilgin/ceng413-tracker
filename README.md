@@ -49,6 +49,14 @@ node src/index.js
 
 Open http://localhost:8080 in a browser.
 
+Demo data (optional): while the app is running, in a second terminal run
+
+```bash
+npm run seed
+```
+
+It adds two demo projects (Library App, Online Shop) with epics, requirements, test cases, runs and sprints through the API, so it works with PostgreSQL and in-memory storage. Run it once per fresh start (running it twice adds the projects twice).
+
 ## Data Storage
 
 The application supports in-memory storage and PostgreSQL.

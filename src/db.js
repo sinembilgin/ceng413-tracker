@@ -5,9 +5,11 @@
 const crypto = require('crypto');
 const { Pool } = require('pg');
 
+// (Sinem)
 const databaseUrl = process.env.DATABASE_URL;
 const usePg = Boolean(databaseUrl);
 
+// (Sinem)
 const pool = usePg
   ? new Pool({
       connectionString: databaseUrl,
@@ -20,15 +22,21 @@ const pool = usePg
 
 const projects = new Map();
 const epics = new Map();
+// (İlayda)
 const requirements = new Map();
+// (Deniz)
 const testCases = new Map();
+// (Arda)
 const testRuns = new Map();
+// (Kemal)
 const sprints = new Map();            // sprintId -> sprint (FR-14–17)
 const sprintRequirements = new Map(); // sprintId -> Set(requirementId)
 
+// (Sinem)
 let dbInitialized = !usePg;
 let initPromise = null;
 
+// (Sinem)
 async function ensureSchema() {
   if (!usePg || dbInitialized) return;
   if (!initPromise) {
@@ -49,6 +57,7 @@ async function ensureSchema() {
           priority TEXT NOT NULL DEFAULT 'medium'
         );
       `);
+      // (İlayda)
       await pool.query(`
         CREATE TABLE IF NOT EXISTS requirements (
           id TEXT PRIMARY KEY,
@@ -61,6 +70,7 @@ async function ensureSchema() {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
       `);
+      // (Deniz)
       await pool.query(`
         CREATE TABLE IF NOT EXISTS test_cases (
           id TEXT PRIMARY KEY,
@@ -73,6 +83,7 @@ async function ensureSchema() {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
       `);
+      // (Arda)
       await pool.query(`
         CREATE TABLE IF NOT EXISTS test_runs (
           id TEXT PRIMARY KEY,
@@ -84,7 +95,7 @@ async function ensureSchema() {
         );
       `);
 
-      // FR-14–17: sprints and the sprint <-> requirement link table
+      // (Kemal) FR-14–17: sprints and the sprint <-> requirement link table
       await pool.query(`
         CREATE TABLE IF NOT EXISTS sprints (
           id TEXT PRIMARY KEY,

@@ -1,5 +1,6 @@
 // FR-05–08 Requirements UI
 
+// (İlayda)
 const requirementsEl = document.getElementById('requirements');
 const reqEpicEl = document.getElementById('reqEpic');
 const filterEpicEl = document.getElementById('filterEpic');
@@ -7,6 +8,7 @@ const filterPriorityEl = document.getElementById('filterPriority');
 const filterStatusEl = document.getElementById('filterStatus');
 const filterSearchEl = document.getElementById('filterSearch');
 
+// (İlayda)
 function populateEpicSelects() {
   const prevCreate = reqEpicEl.value;
   const prevFilter = filterEpicEl.value;
@@ -28,6 +30,7 @@ function populateEpicSelects() {
   if (allEpics.some((e) => e.id === prevFilter)) filterEpicEl.value = prevFilter;
 }
 
+// (İlayda)
 async function loadRequirements() {
   const params = new URLSearchParams();
   if (filterEpicEl.value) params.set('epicId', filterEpicEl.value);
@@ -50,59 +53,113 @@ async function loadRequirements() {
     return;
   }
 
-  for (const item of list) {
-    const card = document.createElement('div');
-    card.className = 'card';
+  // (Kemal) A compact table instead of one big card per requirement.
+  // Each requirement has 2 rows: the visible row, and a hidden row under it for Edit / Linked Tests.
+  const table = document.createElement('table');
+  table.className = 'data-table';
+  table.innerHTML = `
+    <thead>
+      <tr><th>Requirement</th><th>Epic</th><th>Priority</th><th>Status</th><th>Tests</th><th></th></tr>
+    </thead>
+    <tbody></tbody>`;
+  const tbody = table.querySelector('tbody');
 
+  for (const item of list) {
     const epicOptions = allEpics
       .map(
         (e) =>
           `<option value="${escapeHtml(e.id)}" ${e.id === item.epicId ? 'selected' : ''}>${escapeHtml(e.projectName)} — ${escapeHtml(e.title)}</option>`
       )
       .join('');
+    // (Kemal) project name comes from the epic list we already have
+    const epic = allEpics.find((e) => e.id === item.epicId);
+    const sum = item.testSummary || { passed: 0, failed: 0, notRun: 0 };
+    const testsText = [
+      sum.passed ? `${sum.passed} passed` : '',
+      sum.failed ? `${sum.failed} failed` : '',
+      sum.notRun ? `${sum.notRun} not run` : '',
+    ].filter(Boolean).join(' · ') || 'No tests';
 
-    card.innerHTML = `
-      <div class="row">
-        <div>
-          <strong>${escapeHtml(item.title)}</strong>
-          <span class="badge">${escapeHtml(item.priority)}</span>
-          <span class="badge">${escapeHtml(item.status)}</span>
-          <div class="muted">Epic: ${escapeHtml(item.epicTitle || item.epicId)}</div>
-        </div>
-        <div>
-          <button type="button" data-edit-req="${escapeHtml(item.id)}">Edit</button>
-          <button type="button" data-tests-req="${escapeHtml(item.id)}">Linked Tests</button>
-        </div>
+    const row = document.createElement('tr');
+    // (Kemal) clicking the row (not its buttons) opens the details: description + acceptance criteria
+    row.dataset.infoReq = item.id;
+    row.className = 'clickable';
+    row.title = 'Click to see details';
+    row.innerHTML = `
+      <td>
+        <strong>${escapeHtml(item.title)}</strong>
+        <div class="muted small">${escapeHtml(epic ? epic.projectName : '')}</div>
+      </td>
+      <td>${escapeHtml(item.epicTitle || item.epicId)}</td>
+      <td>${priorityTag(item.priority)}</td>
+      <td>${statusBadge(item.status)}</td>
+      <td class="muted">${escapeHtml(testsText)}</td>
+      <td class="actions">
+        <button type="button" data-edit-req="${escapeHtml(item.id)}">${icon('edit')}Edit</button>
+        <button type="button" data-tests-req="${escapeHtml(item.id)}">${icon('tests')}Tests</button>
+      </td>`;
+    tbody.appendChild(row);
+
+    // (İlayda) edit form + linked tests box, unchanged, now inside the hidden row
+    const detail = document.createElement('tr');
+    detail.className = 'detail-row';
+    detail.innerHTML = `<td colspan="6">
+      <div class="box hidden" data-info-box="${escapeHtml(item.id)}">
+        <strong>Description</strong>
+        <p class="pre">${item.description ? escapeHtml(item.description) : '<span class="muted">No description</span>'}</p>
+        <strong>Acceptance criteria</strong>
+        <p class="pre">${item.acceptanceCriteria ? escapeHtml(item.acceptanceCriteria) : '<span class="muted">No acceptance criteria</span>'}</p>
       </div>
-      ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}
-      ${
-        item.acceptanceCriteria
-          ? `<div class="box"><strong>Acceptance Criteria:</strong><br />${escapeHtml(item.acceptanceCriteria)}</div>`
-          : ''
-      }
       <form class="box hidden" data-edit-form="${escapeHtml(item.id)}">
-        <strong>Edit Requirement</strong><br />
+        <strong>Edit Requirement</strong>
         <select name="epicId">${epicOptions}</select>
         <input name="title" value="${escapeHtml(item.title)}" required />
         <select name="priority">
           <option value="high" ${item.priority === 'high' ? 'selected' : ''}>high</option>
           <option value="medium" ${item.priority === 'medium' ? 'selected' : ''}>medium</option>
           <option value="low" ${item.priority === 'low' ? 'selected' : ''}>low</option>
-        </select><br />
+        </select>
         <input name="description" value="${escapeHtml(item.description)}" placeholder="Description" style="width: 100%; box-sizing: border-box;" />
         <textarea name="acceptanceCriteria" rows="2" placeholder="Acceptance criteria">${escapeHtml(item.acceptanceCriteria)}</textarea>
         <button type="submit">Save</button>
         <button type="button" data-cancel-edit="${escapeHtml(item.id)}">Cancel</button>
       </form>
       <div class="box hidden" data-tests-box="${escapeHtml(item.id)}"></div>
-    `;
-    requirementsEl.appendChild(card);
+    </td>`;
+    tbody.appendChild(detail);
   }
+  requirementsEl.appendChild(table);
+
+  // (Kemal) Show which row is open: the pressed button and the row get an "open" look
+  // (aria-expanded is also read by screen readers). Called after every open/close.
+  function syncOpenState(id) {
+    const infoOpen = !requirementsEl.querySelector(`[data-info-box="${id}"]`).classList.contains('hidden');
+    const editOpen = !requirementsEl.querySelector(`[data-edit-form="${id}"]`).classList.contains('hidden');
+    const testsOpen = !requirementsEl.querySelector(`[data-tests-box="${id}"]`).classList.contains('hidden');
+    const editBtn = requirementsEl.querySelector(`[data-edit-req="${id}"]`);
+    editBtn.setAttribute('aria-expanded', String(editOpen));
+    requirementsEl.querySelector(`[data-tests-req="${id}"]`).setAttribute('aria-expanded', String(testsOpen));
+    const row = editBtn.closest('tr');
+    const open = infoOpen || editOpen || testsOpen;
+    row.classList.toggle('is-open', open);
+    row.nextElementSibling.classList.toggle('is-open', open);
+  }
+
+  // (Kemal) row click = show/hide details (clicks on the Edit/Tests buttons are ignored here)
+  requirementsEl.querySelectorAll('[data-info-req]').forEach((row) => {
+    row.onclick = (e) => {
+      if (e.target.closest('button')) return;
+      const id = row.dataset.infoReq;
+      requirementsEl.querySelector(`[data-info-box="${id}"]`).classList.toggle('hidden');
+      syncOpenState(id);
+    };
+  });
 
   requirementsEl.querySelectorAll('[data-edit-req]').forEach((btn) => {
     btn.onclick = () => {
       const form = requirementsEl.querySelector(`[data-edit-form="${btn.dataset.editReq}"]`);
       form.classList.toggle('hidden');
+      syncOpenState(btn.dataset.editReq);
     };
   });
 
@@ -110,6 +167,7 @@ async function loadRequirements() {
     btn.onclick = () => {
       const form = requirementsEl.querySelector(`[data-edit-form="${btn.dataset.cancelEdit}"]`);
       form.classList.add('hidden');
+      syncOpenState(btn.dataset.cancelEdit);
     };
   });
 
@@ -144,10 +202,12 @@ async function loadRequirements() {
       const box = requirementsEl.querySelector(`[data-tests-box="${id}"]`);
       if (!box.classList.contains('hidden')) {
         box.classList.add('hidden');
+        syncOpenState(id);
         return;
       }
       box.innerHTML = 'Loading...';
       box.classList.remove('hidden');
+      syncOpenState(id);
       const res = await fetch(`/api/requirements/${encodeURIComponent(id)}`);
       if (!res.ok) {
         box.innerHTML = '<span class="muted">Failed to load linked tests.</span>';
@@ -161,7 +221,7 @@ async function loadRequirements() {
         box.innerHTML =
           '<strong>Linked Tests:</strong><ul>' +
           tests
-            .map((t) => `<li>${escapeHtml(t.title)} <em>(${escapeHtml(t.status)})</em></li>`)
+            .map((t) => `<li>${escapeHtml(t.title)} ${statusBadge(t.status)}</li>`)
             .join('') +
           '</ul>';
       }
@@ -169,6 +229,7 @@ async function loadRequirements() {
   });
 }
 
+// (İlayda)
 document.getElementById('requirementForm').onsubmit = async (ev) => {
   ev.preventDefault();
   const epicId = reqEpicEl.value;
@@ -200,6 +261,7 @@ filterEpicEl.onchange = loadRequirements;
 filterPriorityEl.onchange = loadRequirements;
 filterStatusEl.onchange = loadRequirements;
 filterSearchEl.oninput = loadRequirements;
+// (İlayda)
 document.getElementById('clearFilters').onclick = () => {
   filterEpicEl.value = '';
   filterPriorityEl.value = '';

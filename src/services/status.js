@@ -4,6 +4,7 @@
 
 const { pool, usePg, testCases } = require('../db');
 
+// (Arda)
 // A test: any failed step -> failed, all steps passed -> passed, else not_run
 function deriveTestStatus(stepResults) {
   if (!Array.isArray(stepResults) || stepResults.length === 0) {
@@ -18,6 +19,7 @@ function deriveTestStatus(stepResults) {
   return 'not_run';
 }
 
+// (İlayda)
 // A requirement: no tests -> waiting_for_tests, any failed -> failed,
 // all passed -> verified, otherwise waiting_for_tests
 function deriveRequirementStatus(tests) {
@@ -27,6 +29,7 @@ function deriveRequirementStatus(tests) {
   return 'waiting_for_tests';
 }
 
+// (İlayda, Deniz)
 // The tests linked to a requirement, with their current status
 async function fetchLinkedTests(requirementId) {
 
@@ -60,4 +63,16 @@ async function fetchLinkedTests(requirementId) {
   }
 }
 
-module.exports = { deriveTestStatus, deriveRequirementStatus, fetchLinkedTests };
+// (Kemal)
+// How many linked tests passed / failed / not run yet (for the Tests column in the requirements table)
+function summarizeTests(linkedTests) {
+  const summary = { passed: 0, failed: 0, notRun: 0 };
+  for (const t of linkedTests) {
+    if (t.status === 'passed') summary.passed += 1;
+    else if (t.status === 'failed') summary.failed += 1;
+    else summary.notRun += 1;
+  }
+  return summary;
+}
+
+module.exports = { deriveTestStatus, deriveRequirementStatus, fetchLinkedTests, summarizeTests };
