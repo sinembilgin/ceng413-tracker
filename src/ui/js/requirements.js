@@ -81,6 +81,10 @@ async function loadRequirements() {
     ].filter(Boolean).join(' · ') || 'No tests';
 
     const row = document.createElement('tr');
+    // (Kemal) clicking the row (not its buttons) opens the details: description + acceptance criteria
+    row.dataset.infoReq = item.id;
+    row.className = 'clickable';
+    row.title = 'Click to see details';
     row.innerHTML = `
       <td>
         <strong>${escapeHtml(item.title)}</strong>
@@ -100,6 +104,12 @@ async function loadRequirements() {
     const detail = document.createElement('tr');
     detail.className = 'detail-row';
     detail.innerHTML = `<td colspan="6">
+      <div class="box hidden" data-info-box="${escapeHtml(item.id)}">
+        <strong>Description</strong>
+        <p class="pre">${item.description ? escapeHtml(item.description) : '<span class="muted">No description</span>'}</p>
+        <strong>Acceptance criteria</strong>
+        <p class="pre">${item.acceptanceCriteria ? escapeHtml(item.acceptanceCriteria) : '<span class="muted">No acceptance criteria</span>'}</p>
+      </div>
       <form class="box hidden" data-edit-form="${escapeHtml(item.id)}">
         <strong>Edit Requirement</strong>
         <select name="epicId">${epicOptions}</select>
@@ -123,15 +133,27 @@ async function loadRequirements() {
   // (Kemal) Show which row is open: the pressed button and the row get an "open" look
   // (aria-expanded is also read by screen readers). Called after every open/close.
   function syncOpenState(id) {
+    const infoOpen = !requirementsEl.querySelector(`[data-info-box="${id}"]`).classList.contains('hidden');
     const editOpen = !requirementsEl.querySelector(`[data-edit-form="${id}"]`).classList.contains('hidden');
     const testsOpen = !requirementsEl.querySelector(`[data-tests-box="${id}"]`).classList.contains('hidden');
     const editBtn = requirementsEl.querySelector(`[data-edit-req="${id}"]`);
     editBtn.setAttribute('aria-expanded', String(editOpen));
     requirementsEl.querySelector(`[data-tests-req="${id}"]`).setAttribute('aria-expanded', String(testsOpen));
     const row = editBtn.closest('tr');
-    row.classList.toggle('is-open', editOpen || testsOpen);
-    row.nextElementSibling.classList.toggle('is-open', editOpen || testsOpen);
+    const open = infoOpen || editOpen || testsOpen;
+    row.classList.toggle('is-open', open);
+    row.nextElementSibling.classList.toggle('is-open', open);
   }
+
+  // (Kemal) row click = show/hide details (clicks on the Edit/Tests buttons are ignored here)
+  requirementsEl.querySelectorAll('[data-info-req]').forEach((row) => {
+    row.onclick = (e) => {
+      if (e.target.closest('button')) return;
+      const id = row.dataset.infoReq;
+      requirementsEl.querySelector(`[data-info-box="${id}"]`).classList.toggle('hidden');
+      syncOpenState(id);
+    };
+  });
 
   requirementsEl.querySelectorAll('[data-edit-req]').forEach((btn) => {
     btn.onclick = () => {

@@ -236,6 +236,9 @@ form > strong:first-child, .card > strong:first-child { display: block; margin-b
 .data-table .actions { text-align: right; white-space: nowrap; }
 .data-table .actions button { margin: 0 0 0 0.4rem; }
 .data-table tr:hover > td { background: var(--tint); }
+.data-table tr.clickable { cursor: pointer; }
+.detail-row .box p { margin: 0.25rem 0 0.75rem; }
+.pre { white-space: pre-line; } /* keep the line breaks the user typed */
 /* Open row: the row and its panel share one tint and a blue bar on the left, so they read as one block */
 .data-table tr.is-open > td { background: var(--accent-soft); }
 .data-table tr.is-open > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
