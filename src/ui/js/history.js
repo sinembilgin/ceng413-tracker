@@ -10,8 +10,8 @@ const historyLegendEl = document.getElementById('historyLegend');
 
 // (Kemal)
 // Ölçüler (piksel): satır yüksekliği, iki lane arası mesafe, soldaki boşluk
-const ROW_H = 36;
-const LANE_W = 18;
+const ROW_H = 44;
+const LANE_W = 20;
 const PAD_X = 14;
 
 // (Kemal)
@@ -377,7 +377,7 @@ async function loadHistory() {
 // (Kemal)
 // History sekmesi açılınca güncel veriyi çek (başka sekmede test koşulmuş olabilir)
 function loadHistoryIfVisible() {
-  if (location.hash === '#history') loadHistory();
+  if (currentView() === 'history') loadHistory(); // currentView: nav.js
 }
 
 // (Kemal)

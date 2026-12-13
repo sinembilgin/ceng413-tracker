@@ -51,4 +51,4 @@
 
 - `src/ui/index.html` holds the markup, `src/ui/styles.css` the look, `src/ui/js/*.js` one script per feature, served from `/ui/`.
 - Scripts are classic (non-module) scripts loaded in order: `common.js` → feature files → `nav.js` → `main.js`.
-- Layout: top bar, left menu and one view at a time (`#projects`, `#requirements`, `#tests`, `#sprints`, `#board`, `#runs`, `#history`); `nav.js` switches views from the URL hash. Inside a view, forms are on the left and the list on the right.
+- Layout: top bar, left menu and one view at a time (`#/projects`, `#/requirements`, `#/tests`, `#/sprints`, `#/board`, `#/runs`, `#/history`); `nav.js` switches views from the URL hash (the `/` stops the browser jumping to an element with the same id). Sizes are in `rem` with one fluid base size on `html`, so the page scales from phones to wide monitors; under 900px the menu becomes a swipeable row and lists use one column. Inside a view, forms are on the left and the list on the right.
