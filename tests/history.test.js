@@ -71,6 +71,10 @@ describe('History (FR-24)', () => {
 
     const created = res.json.events.find((e) => e.type === 'requirement_created');
     assert.deepEqual(created.requirement.sprints, ['Sprint 1']);
+
+    // (Kemal) requirements list carries a test summary for the Tests column
+    const reqs = await api('GET', `/api/requirements?projectId=${project.id}`);
+    assert.deepEqual(reqs.json[0].testSummary, { passed: 0, failed: 1, notRun: 0 });
   });
 
   it('sorts newest first, and same-time events by type', () => {

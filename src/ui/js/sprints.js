@@ -13,15 +13,6 @@ const NEXT_STATE = {
 };
 
 // (Kemal)
-// Durum rengine göre rozet (Arda'nın CSS sınıfları)
-function statusBadge(status) {
-  const cls =
-    status === 'verified' ? 'badge-verified' :
-    status === 'failed' ? 'badge-failed' : 'badge-waiting';
-  return `<span class="badge ${cls}">${escapeHtml(status)}</span>`;
-}
-
-// (Kemal)
 // Küçük yardımcı: JSON isteği at, hata varsa göster
 async function sprintApi(url, method, body) {
   const res = await fetch(url, {
@@ -35,6 +26,20 @@ async function sprintApi(url, method, body) {
     return false;
   }
   return true;
+}
+
+// (Kemal)
+// "2026-12-01", "2026-12-14" -> "1 – 14 Dec 2026" (shorter, does not break in the middle)
+function formatRange(start, end) {
+  const d = (value) => new Date(`${value}T00:00:00`);
+  const opts = { day: 'numeric', month: 'short', year: 'numeric' };
+  if (!end) return d(start).toLocaleDateString('en-GB', opts);
+  const a = d(start);
+  const b = d(end);
+  if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) {
+    return `${a.getDate()} – ${b.toLocaleDateString('en-GB', opts)}`;
+  }
+  return `${a.toLocaleDateString('en-GB', opts)} – ${b.toLocaleDateString('en-GB', opts)}`;
 }
 
 // (Kemal)
@@ -62,6 +67,9 @@ async function loadSprints() {
     const rRes = await fetch(`/api/requirements?projectId=${encodeURIComponent(p.id)}`);
     const projectReqs = rRes.ok ? await rRes.json() : [];
 
+    // Her proje kendi başlığı altında (iki projenin "Sprint 1"i karışmasın)
+    html += `<section class="sprint-group"><h3>${escapeHtml(p.name)}</h3><div class="grid-cards wide-cards">`;
+
     for (const s of sprintList) {
       allSprints.push({ ...s, projectName: p.name });
 
@@ -72,28 +80,33 @@ async function loadSprints() {
       const addable = projectReqs.filter((r) => !inSprint.has(r.id));
       const next = NEXT_STATE[s.state];
       const editable = s.state !== 'closed';
+      // İlerleme: sprintteki requirement'ların kaçı verified
+      const total = detail.requirements.length;
+      const verified = detail.requirements.filter((r) => r.status === 'verified').length;
+      const percent = total ? Math.round((verified / total) * 100) : 0;
 
       html += `
-        <div class="card">
+        <div class="card sprint-card ${s.state === 'active' ? 'is-active' : ''}">
           <div class="row">
             <div>
               <strong>${escapeHtml(s.name)}</strong>
-              <span class="badge">${escapeHtml(s.state)}</span>
-              <div class="muted">
-                Project: ${escapeHtml(p.name)}
-                ${s.startDate ? ` · <span class="nowrap">${escapeHtml(s.startDate)} → ${escapeHtml(s.endDate || '?')}</span>` : ''}
-              </div>
+              ${statusBadge(s.state)}
+              ${s.startDate ? `<div class="muted">${escapeHtml(formatRange(s.startDate, s.endDate))}</div>` : ''}
               ${s.goal ? `<div>${escapeHtml(s.goal)}</div>` : ''}
             </div>
             <div>
               ${next ? `<button type="button" data-sprint-state="${escapeHtml(s.id)}" data-next="${next.state}">${next.label}</button>` : ''}
             </div>
           </div>
+          <div class="progress-text muted">${verified} of ${total} verified</div>
+          <div class="progress" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
+            <span style="width: ${percent}%"></span>
+          </div>
           <ul class="item-list">
             ${detail.requirements.map((r) => `
               <li>
                 ${escapeHtml(r.title)} ${statusBadge(r.status)}
-                ${editable ? `<button type="button" data-sprint-remove="${escapeHtml(s.id)}" data-req="${escapeHtml(r.id)}">Remove</button>` : ''}
+                ${editable ? `<button type="button" class="icon-btn icon-danger" data-sprint-remove="${escapeHtml(s.id)}" data-req="${escapeHtml(r.id)}" aria-label="Remove ${escapeHtml(r.title)} from sprint" title="Remove from sprint">×</button>` : ''}
               </li>`).join('') || '<li class="muted">No requirements yet</li>'}
           </ul>
           ${editable && addable.length ? `
@@ -108,6 +121,7 @@ async function loadSprints() {
             </details>` : ''}
         </div>`;
     }
+    html += '</div></section>';
   }
 
   sprintsEl.innerHTML = html || '<p class="muted">No sprints yet.</p>';

@@ -53,36 +53,53 @@ async function loadRequirements() {
     return;
   }
 
-  for (const item of list) {
-    const card = document.createElement('div');
-    card.className = 'card';
+  // (Kemal) A compact table instead of one big card per requirement.
+  // Each requirement has 2 rows: the visible row, and a hidden row under it for Edit / Linked Tests.
+  const table = document.createElement('table');
+  table.className = 'data-table';
+  table.innerHTML = `
+    <thead>
+      <tr><th>Requirement</th><th>Epic</th><th>Priority</th><th>Status</th><th>Tests</th><th></th></tr>
+    </thead>
+    <tbody></tbody>`;
+  const tbody = table.querySelector('tbody');
 
+  for (const item of list) {
     const epicOptions = allEpics
       .map(
         (e) =>
           `<option value="${escapeHtml(e.id)}" ${e.id === item.epicId ? 'selected' : ''}>${escapeHtml(e.projectName)} — ${escapeHtml(e.title)}</option>`
       )
       .join('');
+    // (Kemal) project name comes from the epic list we already have
+    const epic = allEpics.find((e) => e.id === item.epicId);
+    const sum = item.testSummary || { passed: 0, failed: 0, notRun: 0 };
+    const testsText = [
+      sum.passed ? `${sum.passed} passed` : '',
+      sum.failed ? `${sum.failed} failed` : '',
+      sum.notRun ? `${sum.notRun} not run` : '',
+    ].filter(Boolean).join(' · ') || 'No tests';
 
-    card.innerHTML = `
-      <div class="row">
-        <div>
-          <strong>${escapeHtml(item.title)}</strong>
-          <span class="badge">${escapeHtml(item.priority)}</span>
-          <span class="badge">${escapeHtml(item.status)}</span>
-          <div class="muted">Epic: ${escapeHtml(item.epicTitle || item.epicId)}</div>
-        </div>
-        <div>
-          <button type="button" data-edit-req="${escapeHtml(item.id)}">Edit</button>
-          <button type="button" data-tests-req="${escapeHtml(item.id)}">Linked Tests</button>
-        </div>
-      </div>
-      ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}
-      ${
-        item.acceptanceCriteria
-          ? `<div class="box"><strong>Acceptance Criteria:</strong><br />${escapeHtml(item.acceptanceCriteria)}</div>`
-          : ''
-      }
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>
+        <strong>${escapeHtml(item.title)}</strong>
+        <div class="muted small">${escapeHtml(epic ? epic.projectName : '')}</div>
+      </td>
+      <td>${escapeHtml(item.epicTitle || item.epicId)}</td>
+      <td>${priorityTag(item.priority)}</td>
+      <td>${statusBadge(item.status)}</td>
+      <td class="muted">${escapeHtml(testsText)}</td>
+      <td class="actions">
+        <button type="button" data-edit-req="${escapeHtml(item.id)}">Edit</button>
+        <button type="button" data-tests-req="${escapeHtml(item.id)}">Tests</button>
+      </td>`;
+    tbody.appendChild(row);
+
+    // (İlayda) edit form + linked tests box, unchanged, now inside the hidden row
+    const detail = document.createElement('tr');
+    detail.className = 'detail-row';
+    detail.innerHTML = `<td colspan="6">
       <form class="box hidden" data-edit-form="${escapeHtml(item.id)}">
         <strong>Edit Requirement</strong><br />
         <select name="epicId">${epicOptions}</select>
@@ -98,9 +115,10 @@ async function loadRequirements() {
         <button type="button" data-cancel-edit="${escapeHtml(item.id)}">Cancel</button>
       </form>
       <div class="box hidden" data-tests-box="${escapeHtml(item.id)}"></div>
-    `;
-    requirementsEl.appendChild(card);
+    </td>`;
+    tbody.appendChild(detail);
   }
+  requirementsEl.appendChild(table);
 
   requirementsEl.querySelectorAll('[data-edit-req]').forEach((btn) => {
     btn.onclick = () => {
@@ -164,7 +182,7 @@ async function loadRequirements() {
         box.innerHTML =
           '<strong>Linked Tests:</strong><ul>' +
           tests
-            .map((t) => `<li>${escapeHtml(t.title)} <em>(${escapeHtml(t.status)})</em></li>`)
+            .map((t) => `<li>${escapeHtml(t.title)} ${statusBadge(t.status)}</li>`)
             .join('') +
           '</ul>';
       }

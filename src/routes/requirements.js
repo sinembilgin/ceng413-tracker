@@ -3,7 +3,7 @@
 
 const express = require('express');
 const { crypto, pool, usePg, ensureSchema, epics, requirements, testCases } = require('../db');
-const { deriveRequirementStatus, fetchLinkedTests } = require('../services/status');
+const { deriveRequirementStatus, fetchLinkedTests, summarizeTests } = require('../services/status');
 
 // (Kemal)
 const router = express.Router();
@@ -84,6 +84,7 @@ router.get('/requirements', async (req, res) => {
             epicTitle: row.epic_title,
             projectId: row.project_id,
             linkedTestCount: linkedTests.length,
+            testSummary: summarizeTests(linkedTests), // (Kemal)
           };
         })
       );
@@ -103,6 +104,7 @@ router.get('/requirements', async (req, res) => {
             projectId: epic ? epic.projectId : '',
             status: deriveRequirementStatus(linkedTests),
             linkedTestCount: linkedTests.length,
+            testSummary: summarizeTests(linkedTests), // (Kemal)
           };
         })
 

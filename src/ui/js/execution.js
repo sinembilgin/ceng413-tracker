@@ -23,7 +23,7 @@ function renderBoardColumn(container, items) {
   container.innerHTML = items.map((item) => `
     <div class="board-item">
       <strong>${escapeHtml(item.title)}</strong>
-      <span class="badge">${escapeHtml(item.priority)}</span>
+      ${priorityTag(item.priority)}
       <div class="muted">Epic: ${escapeHtml(item.epicTitle || item.epicId)}</div>
       <div class="muted">
         Tests: ${item.testSummary.total}
@@ -133,12 +133,11 @@ function renderExecutionHistory(runs) {
   }
 
   execHistoryListEl.innerHTML = runs.map((run) => {
-    const badgeClass = run.status === 'passed' ? 'badge-passed' : 'badge-failed';
     const timeText = new Date(run.executedAt).toLocaleString();
     return `
       <div class="test-step">
         <div class="row">
-          <strong>Run Result: <span class="badge ${badgeClass}">${escapeHtml(run.status)}</span></strong>
+          <strong>Run Result: ${statusBadge(run.status)}</strong>
           <span class="muted">${escapeHtml(timeText)}</span>
         </div>
         ${run.notes ? `<p>Notes: ${escapeHtml(run.notes)}</p>` : ''}
@@ -146,7 +145,7 @@ function renderExecutionHistory(runs) {
           ${run.stepResults.map((sr) => `
             <li>
               <strong>${escapeHtml(sr.action)}</strong> →
-              <span class="badge ${sr.status === 'passed' ? 'badge-passed' : 'badge-failed'}">${escapeHtml(sr.status)}</span>
+              ${statusBadge(sr.status)}
               ${sr.actualResult ? `<span class="muted">(${escapeHtml(sr.actualResult)})</span>` : ''}
             </li>
           `).join('')}

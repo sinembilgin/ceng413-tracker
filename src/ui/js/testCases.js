@@ -83,18 +83,18 @@ function renderTestSteps() {
       <div class="row">
         <span class="step-number">Step ${index + 1}</span>
         <div>
-          <button type="button" data-up="${index}"
-            ${index === 0 ? 'disabled' : ''}>Up</button>
+          <!-- (Kemal) small icon buttons; aria-label says what they do for screen readers -->
+          <button type="button" class="icon-btn" data-up="${index}"
+            aria-label="Move step up" title="Move up"
+            ${index === 0 ? 'disabled' : ''}>↑</button>
 
-          <button type="button" data-down="${index}"
-            ${index === draftSteps.length - 1 ? 'disabled' : ''}>
-            Down
-          </button>
+          <button type="button" class="icon-btn" data-down="${index}"
+            aria-label="Move step down" title="Move down"
+            ${index === draftSteps.length - 1 ? 'disabled' : ''}>↓</button>
 
-          <button type="button" data-remove="${index}"
-            ${draftSteps.length === 1 ? 'disabled' : ''}>
-            Remove
-          </button>
+          <button type="button" class="icon-btn icon-danger" data-remove="${index}"
+            aria-label="Remove step" title="Remove step"
+            ${draftSteps.length === 1 ? 'disabled' : ''}>×</button>
         </div>
       </div>
 
@@ -208,7 +208,7 @@ async function loadTestCases() {
           <div class="row">
             <div>
               <strong>${escapeHtml(item.title)}</strong>
-              <span class="badge">${escapeHtml(item.status)}</span>
+              ${statusBadge(item.status)}
 
               <div class="muted">
                 Requirement:

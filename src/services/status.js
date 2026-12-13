@@ -63,4 +63,16 @@ async function fetchLinkedTests(requirementId) {
   }
 }
 
-module.exports = { deriveTestStatus, deriveRequirementStatus, fetchLinkedTests };
+// (Kemal)
+// How many linked tests passed / failed / not run yet (for the Tests column in the requirements table)
+function summarizeTests(linkedTests) {
+  const summary = { passed: 0, failed: 0, notRun: 0 };
+  for (const t of linkedTests) {
+    if (t.status === 'passed') summary.passed += 1;
+    else if (t.status === 'failed') summary.failed += 1;
+    else summary.notRun += 1;
+  }
+  return summary;
+}
+
+module.exports = { deriveTestStatus, deriveRequirementStatus, fetchLinkedTests, summarizeTests };

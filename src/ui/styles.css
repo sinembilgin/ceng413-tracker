@@ -23,7 +23,6 @@
   --yellow: #92400e;
   --radius: 14px;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 12px rgba(16, 24, 40, 0.06);
-  --topbar-h: 4.25rem;
   --sidebar-w: 16rem;
 }
 
@@ -42,43 +41,33 @@ body {
   background: var(--bg);
 }
 
-/* ---------- Top bar ---------- */
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  height: var(--topbar-h);
-  display: flex;
-  align-items: center;
-  padding: 0 1.75rem;
-  background: linear-gradient(90deg, var(--navy), var(--navy-light));
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-}
-.brand { display: flex; align-items: center; gap: 0.7rem; }
+/* ---------- Logo at the top of the left menu ---------- */
+.brand { display: flex; align-items: center; gap: 0.7rem; padding: 0.25rem 0.6rem 1.25rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
 .logo {
   width: 2.4rem;
   height: 2.4rem;
+  flex: none;
   display: grid;
   place-items: center;
   border-radius: 10px;
   background: var(--accent);
+  color: #fff;
   font-size: 1.15rem;
 }
-.topbar h1 { margin: 0; font-size: 1.3rem; letter-spacing: 0.2px; }
-.topbar .sub { margin: 0; color: #c7d0e6; font-size: 0.85rem; }
+.brand h1 { margin: 0; font-size: 1.1rem; color: var(--navy); letter-spacing: -0.01em; }
+.brand .sub { margin: 0; color: var(--muted); font-size: 0.78rem; }
 
 /* ---------- Left menu + content ---------- */
 .layout {
   display: grid;
   grid-template-columns: var(--sidebar-w) 1fr;
-  min-height: calc(100vh - var(--topbar-h));
+  min-height: 100vh;
 }
 
 .sidebar {
   position: sticky;
-  top: var(--topbar-h);
-  height: calc(100vh - var(--topbar-h));
+  top: 0;
+  height: 100vh;
   padding: 1.25rem 0.9rem;
   background: #fff;
   border-right: 1px solid var(--border);
@@ -99,7 +88,10 @@ body {
 }
 .sidebar a:hover { background: #f1f4fa; }
 .sidebar a.active { background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
-.ico { width: 1.2rem; text-align: center; opacity: 0.8; }
+.ico { flex: none; opacity: 0.85; }
+/* Focus ring only for keyboard users, not after a mouse click */
+.sidebar a:focus { outline: none; }
+.sidebar a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .content { padding: 2rem 2.25rem 4rem; min-width: 0; width: 100%; max-width: 1680px; }
 
@@ -110,11 +102,13 @@ body {
 .view-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1.5rem; }
 .view-head h2 { margin: 0; font-size: 1.85rem; letter-spacing: -0.01em; color: var(--navy); }
 .fr {
-  font-size: 0.8rem;
+  /* Small, quiet label: light grey border, no fill */
+  font-size: 0.78rem;
   font-weight: 600;
-  color: var(--accent-dark);
-  background: var(--accent-soft);
-  padding: 0.25rem 0.7rem;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid #d5dae4;
+  padding: 0.15rem 0.6rem;
   border-radius: 999px;
 }
 
@@ -211,7 +205,40 @@ body {
   border-bottom: 1px solid #f0f2f6;
 }
 .item-list li > button { margin-left: auto; }
+.item-list .icon-btn { width: 1.75rem; height: 1.75rem; font-size: 1rem; }
 .nowrap { white-space: nowrap; }
+
+/* Sprints: one group per project, progress bar, active sprint highlighted */
+.sprint-group { margin-bottom: 2rem; }
+.sprint-group > h3 { margin: 0 0 0.8rem; font-size: 1.15rem; color: var(--navy); }
+.sprint-card.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
+.progress-text { margin-top: 0.8rem; }
+.progress { height: 6px; margin: 0.35rem 0 0.25rem; border-radius: 999px; background: #e6e9f0; overflow: hidden; }
+.progress > span { display: block; height: 100%; border-radius: 999px; background: #16683b; }
+#sprints:empty::before { content: 'Nothing here yet'; color: var(--muted); }
+
+/* Compact table (Requirements) */
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th {
+  text-align: left;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  padding: 0.8rem 1rem;
+  background: #f8f9fc;
+  border-bottom: 1px solid var(--border);
+}
+.data-table td { padding: 0.8rem 1rem; border-bottom: 1px solid #eef0f4; vertical-align: middle; }
+.data-table tbody tr:not(.detail-row):hover { background: #f8f9fc; }
+.data-table .actions { text-align: right; white-space: nowrap; }
+.data-table .actions button { margin: 0 0 0 0.4rem; }
+.data-table .badge, .data-table .priority { margin-left: 0; white-space: nowrap; }
+.detail-row td { padding: 0 1rem; border-bottom: 0; }
+.detail-row .box { margin: 0 0 1rem; }
+.small { font-size: 0.8rem; }
 
 /* Filters: one row above the list */
 .toolbar {
@@ -236,7 +263,7 @@ body {
 }
 .grid-cards > .card, .grid-cards > p { margin: 0; }
 /* Empty list: show a friendly hint instead of a blank area */
-.grid-cards:empty, #requirements:empty, #testCases:empty {
+.grid-cards:empty, #testCases:empty {
   display: grid;
   place-items: center;
   min-height: 12rem;
@@ -244,7 +271,7 @@ body {
   border-radius: var(--radius);
   color: var(--muted);
 }
-.grid-cards:empty::before, #requirements:empty::before,
+.grid-cards:empty::before,
 #testCases:empty::before { content: 'Nothing here yet'; }
 
 /* ---------- Cards and forms ---------- */
@@ -279,7 +306,7 @@ form > strong:first-child, .card > strong:first-child {
 .hidden { display: none; }
 ul { padding-left: 1.2rem; margin: 0.5rem 0; }
 li { margin: 0.25rem 0; }
-li > button { padding: 0.25rem 0.7rem; font-size: 0.82rem; margin: 0 0 0 0.4rem; }
+li > button { min-height: 0; padding: 0.25rem 0.7rem; font-size: 0.82rem; margin: 0 0 0 0.4rem; }
 
 /* ---------- Inputs ---------- */
 input, select, textarea {
@@ -305,7 +332,9 @@ button {
   font-size: 0.95rem;
   font-weight: 500;
   cursor: pointer;
-  padding: 0.65rem 1.2rem;
+  /* Two button sizes: secondary 36px, primary 40px (below) */
+  min-height: 36px;
+  padding: 0.4rem 1rem;
   margin: 0.6rem 0.5rem 0 0;
   border-radius: 10px;
   border: 1px solid #cfd5e1;
@@ -314,8 +343,24 @@ button {
   transition: background 0.15s, border-color 0.15s;
 }
 button:hover { background: #eef1f8; border-color: #b8c1d6; }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
+button:disabled { opacity: 0.35; cursor: not-allowed; }
 
+/* Small square icon buttons (test step up / down / remove, sprint item ×) */
+.icon-btn {
+  min-height: 0;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  margin: 0 0 0 0.25rem;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--navy);
+  border-color: #b8c1d6;
+}
+.icon-danger { color: var(--red); border-color: #f1c4c4; }
+.icon-danger:hover:not(:disabled) { background: var(--red-bg); }
+
+form button[type="submit"], .new-btn { min-height: 40px; padding: 0.5rem 1.2rem; }
 form button[type="submit"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 form button[type="submit"]:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
 
@@ -338,6 +383,25 @@ form button[type="submit"]:hover { background: var(--accent-dark); border-color:
 .badge-passed, .badge-verified { background: var(--green-bg); color: var(--green); }
 .badge-failed { background: var(--red-bg); color: var(--red); }
 .badge-waiting { background: var(--yellow-bg); color: var(--yellow); }
+
+/* One colour per status, used on every page (statusBadge() in js/common.js) */
+.status-verified, .status-passed { background: #e8f5ee; color: #16683b; }
+.status-failed { background: #fdecec; color: #b42318; }
+.status-waiting_for_tests, .status-not_run { background: #fff4dc; color: #8a5300; }
+.status-active { background: #e8edff; color: #2f4ac0; }
+.status-closed { background: #eef0f3; color: #4b5563; }
+.status-planned { background: #f1ebfd; color: #6a3fc8; }
+
+/* Priority: plain text with 1-3 small bars, so it never looks like a status */
+.priority { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: 0.4rem; font-size: 0.82rem; color: var(--muted); vertical-align: middle; }
+.priority .bars { display: inline-flex; align-items: flex-end; gap: 2px; }
+.priority .bars i { width: 3px; border-radius: 1px; background: #d5dae4; }
+.priority .bars i:nth-child(1) { height: 6px; }
+.priority .bars i:nth-child(2) { height: 9px; }
+.priority .bars i:nth-child(3) { height: 12px; }
+.priority-low .bars i:nth-child(1),
+.priority-medium .bars i:nth-child(-n+2),
+.priority-high .bars i { background: var(--navy-light); }
 
 /* ---------- Test case steps ---------- */
 .test-step {
@@ -463,10 +527,17 @@ form button[type="submit"]:hover { background: var(--accent-dark); border-color:
   .grid-cards, .grid-cards.wide-cards { grid-template-columns: 1fr; }
   .toolbar select { flex: 1 1 100%; }
   .new-btn { width: 100%; margin: 0; }
+  /* Phone: requirements table keeps only Requirement, Status and actions */
+  .data-table tr > :nth-child(2), .data-table tr > :nth-child(3), .data-table tr > :nth-child(5) { display: none; }
+  .data-table tr.detail-row > td { display: table-cell; }
+  .data-table td, .data-table th { padding: 0.7rem 0.6rem; }
+  .data-table .actions { white-space: normal; }
+  .data-table .actions button { margin: 0.2rem 0 0.2rem 0.3rem; }
   .side { position: static; }
   .board-grid { grid-template-columns: 1fr; }
   .board-col { min-height: 0; }
-  .topbar .sub { display: none; }
+  .brand { padding: 0 0.6rem 0 0; margin: 0 0.4rem 0 0; border-bottom: 0; border-right: 1px solid var(--border); flex: none; }
+  .brand .sub { display: none; }
   .hist-chip, .hist-kind { display: none; }
   .hist-title { flex: 1 1 auto; }
   .hist-time, .hist-row .badge { display: none; } /* time and status are in the tooltip */

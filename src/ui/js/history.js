@@ -249,8 +249,7 @@ function renderHistory(data) {
 
     row.appendChild(textEl('span', 'hist-kind', KIND_LABEL[event.type]));
     if (event.type === 'test_run') {
-      const cls = event.status === 'passed' ? 'badge-passed' : 'badge-failed';
-      row.appendChild(textEl('span', `badge ${cls}`, event.status));
+      row.appendChild(textEl('span', `badge status-${event.status}`, STATUS_LABEL[event.status] || event.status));
     }
     row.appendChild(textEl('span', 'hist-title', event.title));
 
