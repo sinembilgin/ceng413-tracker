@@ -218,14 +218,14 @@ async function loadTestCases() {
 
             <div>
               <button type="button"
-                data-edit-test="${escapeHtml(item.id)}">
-                Edit
-              </button>
+                data-edit-test="${escapeHtml(item.id)}">${icon('edit')}Edit</button>
 
+              <!-- (Kemal) "Duplicate" = makes a new copy (clearer than "Copy") -->
               <button type="button"
-                data-copy-test="${escapeHtml(item.id)}">
-                Copy
-              </button>
+                data-copy-test="${escapeHtml(item.id)}">${icon('copy')}Duplicate</button>
+
+              <button type="button" class="danger"
+                data-delete-test="${escapeHtml(item.id)}">${icon('trash')}Delete</button>
             </div>
           </div>
 
@@ -309,6 +309,29 @@ async function loadTestCases() {
             alert(err.message);
           } finally {
             btn.disabled = false;
+          }
+        };
+      });
+
+    // (Kemal) Delete asks once on the button itself (no browser pop-up):
+    // 1st click -> "Click again to delete", 2nd click -> deletes.
+    testCasesEl.querySelectorAll('[data-delete-test]')
+      .forEach((btn) => {
+        btn.onclick = async () => {
+          if (!btn.dataset.sure) {
+            btn.dataset.sure = 'yes';
+            btn.innerHTML = icon('trash') + 'Click again to delete';
+            return;
+          }
+
+          btn.disabled = true;
+
+          try {
+            await fetch('/api/test-cases/' + encodeURIComponent(btn.dataset.deleteTest), { method: 'DELETE' });
+            await loadRequirements();
+            await loadTestCases();
+          } catch (err) {
+            alert(err.message);
           }
         };
       });

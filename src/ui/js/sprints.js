@@ -95,7 +95,7 @@ async function loadSprints() {
               ${s.goal ? `<div>${escapeHtml(s.goal)}</div>` : ''}
             </div>
             <div>
-              ${next ? `<button type="button" data-sprint-state="${escapeHtml(s.id)}" data-next="${next.state}">${next.label}</button>` : ''}
+              ${next ? `<button type="button" data-sprint-state="${escapeHtml(s.id)}" data-next="${next.state}">${icon(next.state === 'active' ? 'play' : 'check')}${next.label}</button>` : ''}
             </div>
           </div>
           <div class="progress-text muted">${verified} of ${total} verified</div>

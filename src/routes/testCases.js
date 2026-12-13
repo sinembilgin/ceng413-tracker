@@ -2,7 +2,7 @@
 // Description: Test cases linked to requirements, ordered steps, edit, filter, copy.
 
 const express = require('express');
-const { crypto, pool, usePg, ensureSchema, requirements, testCases } = require('../db');
+const { crypto, pool, usePg, ensureSchema, requirements, testCases, testRuns } = require('../db');
 const { mapTestCaseRow, findTestCase } = require('../services/testCases');
 
 // (Kemal)
@@ -418,6 +418,31 @@ router.post('/test-cases/:id/copy', async (req, res) => {
     return res.status(500).json({
       error: 'Internal server error',
     });
+  }
+});
+
+// (Kemal)
+// Delete a test case. Its runs go with it (DB: ON DELETE CASCADE; memory: we remove them here),
+// so the requirement's derived status is recalculated from the tests that are left.
+router.delete('/test-cases/:id', async (req, res) => {
+  try {
+    if (usePg) {
+      await ensureSchema();
+      const result = await pool.query('DELETE FROM test_cases WHERE id = $1', [req.params.id]);
+      if (result.rowCount === 0) return res.status(404).json({ error: 'Test case not found' });
+      return res.status(204).end();
+    }
+
+    if (!testCases.delete(req.params.id)) {
+      return res.status(404).json({ error: 'Test case not found' });
+    }
+    for (const [runId, run] of testRuns) {
+      if (run.testCaseId === req.params.id) testRuns.delete(runId);
+    }
+    return res.status(204).end();
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Internal server error' });
   }
 });
 

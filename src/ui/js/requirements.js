@@ -91,8 +91,8 @@ async function loadRequirements() {
       <td>${statusBadge(item.status)}</td>
       <td class="muted">${escapeHtml(testsText)}</td>
       <td class="actions">
-        <button type="button" data-edit-req="${escapeHtml(item.id)}">Edit</button>
-        <button type="button" data-tests-req="${escapeHtml(item.id)}">Tests</button>
+        <button type="button" data-edit-req="${escapeHtml(item.id)}">${icon('edit')}Edit</button>
+        <button type="button" data-tests-req="${escapeHtml(item.id)}">${icon('tests')}Tests</button>
       </td>`;
     tbody.appendChild(row);
 

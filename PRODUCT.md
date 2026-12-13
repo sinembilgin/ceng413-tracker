@@ -10,6 +10,7 @@
 - Each step requires an action and an expected result.
 - Test cases can be created, listed, viewed, edited, and filtered by requirement.
 - Test steps can be added, removed, and reordered.
+- A test case can be deleted; its test runs are deleted with it, so the requirement status is recalculated from the remaining tests. The UI asks for a second click before deleting.
 - Copying a test case creates a new independent test case with new test case and step IDs while preserving the requirement link and step order.
 - New and copied test cases have the default status `not_run`.
 - Linked test cases contribute to the derived status of their requirement.

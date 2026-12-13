@@ -74,6 +74,9 @@ button {
   cursor: pointer;
 }
 button:hover { background: var(--tint); }
+/* Icon + text side by side inside a button */
+button .ico { margin: 0 0.4rem 0 -0.1rem; vertical-align: -0.2em; }
+.icon-btn .ico { margin: 0; }
 button:disabled { opacity: 0.35; cursor: not-allowed; }
 
 form button[type="submit"], .new-btn {
@@ -165,6 +168,10 @@ form, .card {
 .card form { padding: 0.9rem 1rem; margin: 0.6rem 0 0; background: var(--tint); }
 form > strong:first-child, .card > strong:first-child { display: block; margin-bottom: 0.5rem; color: var(--navy); font-size: 1.1rem; }
 .box { background: var(--tint); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1.1rem; margin-top: 0.8rem; }
+/* Card title row: name takes the free space, buttons sit in the top-right corner */
+.card-head { display: flex; align-items: center; gap: 0.15rem; }
+.card-head strong { flex: 1; min-width: 0; font-size: 1.1rem; color: var(--navy); }
+.card-head + .muted { margin: 0.3rem 0 0; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 
 /* Filters: one row above the list */

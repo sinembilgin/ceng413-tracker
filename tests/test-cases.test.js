@@ -417,4 +417,23 @@ describe('FR-09–13 Test Cases', () => {
 
     assert.equal(copied.status, 404);
   });
+
+  // (Kemal)
+  it('deletes a test case', async () => {
+    const created = await request(server, 'POST', '/api/test-cases', {
+      requirementId,
+      title: 'To be deleted',
+      steps: sampleSteps,
+    });
+    assert.equal(created.status, 201);
+
+    const deleted = await request(server, 'DELETE', `/api/test-cases/${created.json.id}`);
+    assert.equal(deleted.status, 204);
+
+    const detail = await request(server, 'GET', `/api/test-cases/${created.json.id}`);
+    assert.equal(detail.status, 404);
+
+    const again = await request(server, 'DELETE', `/api/test-cases/${created.json.id}`);
+    assert.equal(again.status, 404);
+  });
 });

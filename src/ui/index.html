@@ -45,6 +45,15 @@
             <button type="submit">Add</button>
           </form>
         </dialog>
+        <!-- (Kemal) Rename opens this small modal instead of the browser's prompt() pop-up -->
+        <dialog class="modal" id="dlgRename">
+          <button type="button" class="modal-x" data-close aria-label="Close">×</button>
+          <form id="renameForm">
+            <strong>Rename Project</strong>
+            <input id="renameName" placeholder="Project name" required />
+            <button type="submit">Save</button>
+          </form>
+        </dialog>
         <div id="projects" class="grid-cards"></div>
       </section>
       <!-- (İlayda) -->
@@ -178,7 +187,7 @@
             <select id="boardSprintFilter">
               <option value="">All Sprints</option>
             </select>
-            <button type="button" id="refreshBoardBtn">Refresh</button>
+            <button type="button" id="refreshBoardBtn" data-icon="refresh">Refresh</button>
         </div>
         <div id="boardSummary" class="muted"></div>
         <div class="board-grid">
@@ -214,7 +223,7 @@
               <span class="muted">Select a test case above to enter step results.</span>
             </div>
             <textarea id="execNotes" rows="2" placeholder="Run notes (optional)"></textarea>
-            <button type="submit" id="submitRunBtn" disabled>Submit Test Run</button>
+            <button type="submit" id="submitRunBtn" data-icon="play" disabled>Submit Test Run</button>
           </form>
           </div>
           <div class="list">
@@ -236,7 +245,7 @@
         <div class="card">
           <div class="toolbar">
             <select id="historyProject"></select>
-            <button type="button" id="refreshHistoryBtn">Refresh</button>
+            <button type="button" id="refreshHistoryBtn" data-icon="refresh">Refresh</button>
             <span class="muted" id="historyCount"></span>
           </div>
           <div class="hist-legend" id="historyLegend"></div>
