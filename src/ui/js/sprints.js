@@ -81,7 +81,7 @@ async function loadSprints() {
               <span class="badge">${escapeHtml(s.state)}</span>
               <div class="muted">
                 Project: ${escapeHtml(p.name)}
-                ${s.startDate ? ` · ${escapeHtml(s.startDate)} → ${escapeHtml(s.endDate || '?')}` : ''}
+                ${s.startDate ? ` · <span class="nowrap">${escapeHtml(s.startDate)} → ${escapeHtml(s.endDate || '?')}</span>` : ''}
               </div>
               ${s.goal ? `<div>${escapeHtml(s.goal)}</div>` : ''}
             </div>
@@ -89,7 +89,7 @@ async function loadSprints() {
               ${next ? `<button type="button" data-sprint-state="${escapeHtml(s.id)}" data-next="${next.state}">${next.label}</button>` : ''}
             </div>
           </div>
-          <ul>
+          <ul class="item-list">
             ${detail.requirements.map((r) => `
               <li>
                 ${escapeHtml(r.title)} ${statusBadge(r.status)}
@@ -97,12 +97,15 @@ async function loadSprints() {
               </li>`).join('') || '<li class="muted">No requirements yet</li>'}
           </ul>
           ${editable && addable.length ? `
-            <form data-sprint-add="${escapeHtml(s.id)}">
-              <select name="requirementId">
-                ${addable.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join('')}
-              </select>
-              <button type="submit">Add to Sprint</button>
-            </form>` : ''}
+            <details class="add-inline">
+              <summary>+ Add requirement</summary>
+              <form data-sprint-add="${escapeHtml(s.id)}">
+                <select name="requirementId">
+                  ${addable.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join('')}
+                </select>
+                <button type="submit">Add to Sprint</button>
+              </form>
+            </details>` : ''}
         </div>`;
     }
   }

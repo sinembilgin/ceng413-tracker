@@ -29,18 +29,22 @@ async function load() {
           <button data-archive="${escapeHtml(p.id)}">Archive</button>
         </div>
       </div>
-      <form class="epics" data-epic-form="${escapeHtml(p.id)}">
-        <input name="title" placeholder="New epic title" required />
-        <select name="priority">
-          <option value="medium">medium</option>
-          <option value="high">high</option>
-          <option value="low">low</option>
-        </select>
-        <button type="submit">Add Epic</button>
-      </form>
       <ul class="epics">
         ${epics.map((e) => `<li>${escapeHtml(e.title)} <em>(${escapeHtml(e.priority)})</em></li>`).join('')}
       </ul>
+      <!-- (Kemal) form stays hidden until "+ Add epic" is clicked -->
+      <details class="add-inline">
+        <summary>+ Add epic</summary>
+        <form class="epics" data-epic-form="${escapeHtml(p.id)}">
+          <input name="title" placeholder="New epic title" required />
+          <select name="priority">
+            <option value="medium">medium</option>
+            <option value="high">high</option>
+            <option value="low">low</option>
+          </select>
+          <button type="submit">Add Epic</button>
+        </form>
+      </details>
     `;
     projectsEl.appendChild(card);
   }

@@ -179,6 +179,40 @@ body {
 }
 .modal-x:hover { background: #f1f4fa; color: var(--text); }
 
+/* Small "+ Add ..." toggles inside cards (epic, sprint requirement): the form shows only when opened */
+.add-inline { margin-top: 0.75rem; }
+.add-inline > summary {
+  display: inline-flex;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+  padding: 0.45rem 0.9rem;
+  border-radius: 10px;
+  border: 1px dashed #b8c1d6;
+  color: var(--accent-dark);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.add-inline > summary::-webkit-details-marker { display: none; }
+.add-inline > summary:hover { background: var(--accent-soft); border-color: var(--accent); }
+.add-inline[open] > summary { margin-bottom: 0.25rem; }
+.add-inline form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.add-inline form > * { margin: 0; }
+.add-inline form input, .add-inline form select { flex: 1 1 10rem; }
+
+/* Lists inside cards: item on the left, its button on the right */
+.item-list { list-style: none; padding: 0; }
+.item-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid #f0f2f6;
+}
+.item-list li > button { margin-left: auto; }
+.nowrap { white-space: nowrap; }
+
 /* Filters: one row above the list */
 .toolbar {
   display: flex;
