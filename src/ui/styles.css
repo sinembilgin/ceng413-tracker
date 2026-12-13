@@ -107,7 +107,7 @@ body {
 .view { display: none; }
 .view.active { display: block; }
 
-.view-head { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.5rem; }
+.view-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1.5rem; }
 .view-head h2 { margin: 0; font-size: 1.85rem; letter-spacing: -0.01em; color: var(--navy); }
 .fr {
   font-size: 0.8rem;
@@ -128,12 +128,70 @@ body {
 .view-split.wide-side { grid-template-columns: minmax(24rem, 32rem) minmax(0, 1fr); }
 .side { min-width: 0; }
 
-/* Fields in the left column take the full width */
+/* Fields in the left column and in modals take the full width */
 .side input:not([type="date"]),
 .side select,
-.side textarea { width: 100%; margin-right: 0; }
-.side label.muted { display: block; margin-top: 0.4rem; }
-.side label.muted input { width: 100%; margin-top: 0.15rem; }
+.side textarea,
+.modal form > input, .modal form > select, .modal form > textarea { width: 100%; margin-right: 0; }
+.side label.muted, .modal label.muted { display: block; margin-top: 0.4rem; }
+.side label.muted input, .modal label.muted input { width: 100%; margin-top: 0.15rem; }
+
+/* ---------- "+ New ..." button and modal forms (js/modal.js) ---------- */
+.new-btn {
+  margin: 0 0 0 auto;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(59, 91, 219, 0.25);
+}
+.new-btn:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+.modal {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 3rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: 0 24px 60px rgba(16, 24, 40, 0.3);
+  overflow: auto;
+}
+.modal-wide { width: min(44rem, calc(100vw - 2rem)); }
+.modal::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+.modal[open] { animation: modal-in 0.16s ease-out; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.modal form { margin: 0; border: 0; box-shadow: none; padding: 1.75rem; }
+.modal form > strong:first-child { font-size: 1.3rem; margin-bottom: 0.75rem; padding-right: 2rem; }
+.modal-x {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+}
+.modal-x:hover { background: #f1f4fa; color: var(--text); }
+
+/* Filters: one row above the list */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+.toolbar select, .toolbar input, .toolbar button { margin: 0; }
+.toolbar input { flex: 1 1 16rem; }
+
+/* Requirement and test case cards are wider (they hold more text) */
+.grid-cards.wide-cards { grid-template-columns: repeat(auto-fill, minmax(28rem, 1fr)); }
 
 /* Cards placed side by side, as many as fit */
 .grid-cards {
@@ -368,7 +426,9 @@ form button[type="submit"]:hover { background: var(--accent-dark); border-color:
   .content { padding: 1.25rem 1rem 3rem; }
   .view-head h2 { font-size: 1.5rem; }
   .view-split, .view-split.wide-side { grid-template-columns: 1fr; }
-  .grid-cards { grid-template-columns: 1fr; }
+  .grid-cards, .grid-cards.wide-cards { grid-template-columns: 1fr; }
+  .toolbar select { flex: 1 1 100%; }
+  .new-btn { width: 100%; margin: 0; }
   .side { position: static; }
   .board-grid { grid-template-columns: 1fr; }
   .board-col { min-height: 0; }

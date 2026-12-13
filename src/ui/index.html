@@ -35,29 +35,29 @@
         <div class="view-head">
           <h2>Projects &amp; Epics</h2>
           <span class="fr">FR-01–04</span>
+          <button type="button" class="new-btn" data-open="dlgProject">+ New Project</button>
         </div>
-        <div class="view-split">
-          <div class="side">
+        <!-- (Kemal) form opens in a modal (native <dialog>), see js/modal.js -->
+        <dialog class="modal" id="dlgProject">
+          <button type="button" class="modal-x" data-close aria-label="Close">×</button>
           <form id="projectForm">
             <strong>New Project</strong>
             <input id="projName" placeholder="Project name" required />
             <input id="projDesc" placeholder="Description (optional)" />
             <button type="submit">Add</button>
           </form>
-          </div>
-          <div class="list">
-          <div id="projects" class="grid-cards"></div>
-          </div>
-        </div>
+        </dialog>
+        <div id="projects" class="grid-cards"></div>
       </section>
       <!-- (İlayda) -->
       <section class="view" id="view-requirements">
         <div class="view-head">
           <h2>Requirements</h2>
           <span class="fr">FR-05–08</span>
+          <button type="button" class="new-btn" data-open="dlgRequirement">+ New Requirement</button>
         </div>
-        <div class="view-split">
-          <div class="side">
+        <dialog class="modal" id="dlgRequirement">
+          <button type="button" class="modal-x" data-close aria-label="Close">×</button>
           <form id="requirementForm">
             <strong>New Requirement</strong>
             <select id="reqEpic" required></select>
@@ -71,9 +71,10 @@
             <textarea id="reqCriteria" rows="2" placeholder="Acceptance criteria (optional)"></textarea>
             <button type="submit">Add Requirement</button>
           </form>
+        </dialog>
 
-          <div class="card">
-            <strong>Filter Requirements</strong>
+          <!-- Filters: one row above the list -->
+          <div class="toolbar">
             <select id="filterEpic"><option value="">All Epics</option></select>
             <select id="filterPriority">
               <option value="">All Priorities</option>
@@ -90,20 +91,17 @@
             <input id="filterSearch" placeholder="Search title, description, criteria..." />
             <button type="button" id="clearFilters">Clear</button>
           </div>
-          </div>
-          <div class="list">
-          <div id="requirements"></div>
-          </div>
-        </div>
+          <div id="requirements" class="grid-cards wide-cards"></div>
       </section>
       <!-- (Deniz) -->
       <section class="view" id="view-tests">
         <div class="view-head">
           <h2>Test Cases</h2>
           <span class="fr">FR-09–13</span>
+          <button type="button" class="new-btn" data-open="dlgTestCase">+ New Test Case</button>
         </div>
-        <div class="view-split wide-side">
-          <div class="side">
+        <dialog class="modal modal-wide" id="dlgTestCase">
+          <button type="button" class="modal-x" data-close aria-label="Close">×</button>
           <form id="testCaseForm">
             <strong id="testFormHeading">New Test Case</strong>
 
@@ -137,27 +135,24 @@
               Cancel
             </button>
           </form>
+        </dialog>
 
-          <div class="card">
-            <strong>Filter Test Cases</strong>
+          <div class="toolbar">
             <select id="filterTestRequirement">
               <option value="">All Requirements</option>
             </select>
           </div>
-          </div>
-          <div class="list">
-          <div id="testCases"></div>
-          </div>
-        </div>
+          <div id="testCases" class="grid-cards wide-cards"></div>
       </section>
       <!-- (Kemal) -->
       <section class="view" id="view-sprints">
         <div class="view-head">
           <h2>Sprints</h2>
           <span class="fr">FR-14–17</span>
+          <button type="button" class="new-btn" data-open="dlgSprint">+ New Sprint</button>
         </div>
-        <div class="view-split">
-          <div class="side">
+        <dialog class="modal" id="dlgSprint">
+          <button type="button" class="modal-x" data-close aria-label="Close">×</button>
           <form id="sprintForm">
             <strong>New Sprint</strong>
             <select id="sprintProject" required></select>
@@ -167,11 +162,8 @@
             <label class="muted">End <input type="date" id="sprintEnd" /></label>
             <button type="submit">Add Sprint</button>
           </form>
-          </div>
-          <div class="list">
-          <div id="sprints" class="grid-cards"></div>
-          </div>
-        </div>
+        </dialog>
+        <div id="sprints" class="grid-cards"></div>
       </section>
       <!-- (Arda) -->
       <section class="view" id="view-board">
@@ -266,6 +258,7 @@
   <script src="/ui/js/execution.js"></script>
   <script src="/ui/js/sprints.js"></script>
   <script src="/ui/js/nav.js"></script>
+  <script src="/ui/js/modal.js"></script>
   <script src="/ui/js/history.js"></script>
   <script src="/ui/js/main.js"></script>
 </body>
