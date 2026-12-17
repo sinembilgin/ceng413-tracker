@@ -32,7 +32,8 @@ probes, lost data, or duplicate side effects after a deploy.
 
 ## Project — must
 
-- (fill)
+- Set `MANAGER_TOKEN`, `ANALYST_TOKEN` and `QA_TOKEN` on every shared deploy: with none set the app is in open mode (no login).
+- `/healthz` and `/readyz` stay before `requireRole`; every `/api` route stays behind it.
 
 ## Project — must not
 

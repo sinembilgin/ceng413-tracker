@@ -1,3 +1,9 @@
+## Roles
+
+- No accounts or signup: three roles, each with one token (manager, analyst, qa).
+- Every role can see everything.
+- Manager can change everything; analyst manages projects, epics, requirements and test cases; QA records test run results. Sprints are planned by the manager.
+
 ## Requirements (FR-05–08)
 - Functional requirements belong to an existing epic and require a non-empty title, optional description, and acceptance criteria.
 - Requirement priority defaults to `medium` (`high`, `medium`, or `low`) and status is derived from linked tests (`waiting_for_tests`, `verified`, or `failed`).

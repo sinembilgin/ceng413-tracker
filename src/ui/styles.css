@@ -135,6 +135,9 @@ li { margin: 0.25rem 0; }
 .sidebar a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ico { flex: none; }
 
+/* Signed-in role + Sign out at the bottom of the menu */
+.who { margin-top: auto; padding: 0.75rem 0.6rem 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.85rem; }
+.login-error { color: var(--danger); min-height: 1.2em; margin: 0.25rem 0; }
 .brand { display: flex; align-items: center; gap: 0.7rem; padding: 0.25rem 0.6rem 1.25rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
 .logo { flex: none; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 10px; background: var(--accent); color: #fff; }
 .brand h1 { margin: 0; font-size: 1.1rem; color: var(--navy); }
@@ -298,8 +301,10 @@ form > strong:first-child, .card > strong:first-child { display: block; margin-b
 /* ===== 6. Phones (under 900px): menu becomes a swipeable row, everything in one column ===== */
 @media (max-width: 900px) {
   .layout, .view-split, .grid-cards, .grid-cards.wide-cards, .board-grid { grid-template-columns: 1fr; }
+  .layout { grid-template-rows: auto 1fr; } /* menu row keeps its own height, the page takes the rest */
   .sidebar { z-index: 15; height: auto; flex-direction: row; overflow-x: auto; padding: 0.6rem 0.8rem; border-right: 0; border-bottom: 1px solid var(--border); }
   .sidebar a { flex: none; padding: 0.55rem 0.85rem; }
+  .who { flex: none; flex-direction: row; align-items: center; white-space: nowrap; margin: 0 0 0 0.5rem; padding: 0 0 0 0.75rem; border-top: 0; border-left: 1px solid var(--border); }
   .brand { flex: none; margin: 0 0.4rem 0 0; padding: 0 0.6rem 0 0; border-bottom: 0; border-right: 1px solid var(--border); }
   .brand .sub { display: none; }
   .content { padding: 1.25rem 1rem 3rem; }
