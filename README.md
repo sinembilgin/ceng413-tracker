@@ -57,6 +57,25 @@ npm run seed
 
 It adds two demo projects (Library App, Online Shop) with epics, requirements, test cases, runs and sprints through the API, so it works with PostgreSQL and in-memory storage. Run it once per fresh start (running it twice adds the projects twice).
 
+## Roles and tokens
+
+There are no user accounts. The app knows three roles, each with one fixed token:
+
+| Role | Env variable | May change |
+|------|--------------|------------|
+| manager | `MANAGER_TOKEN` | everything |
+| analyst | `ANALYST_TOKEN` | projects, epics, requirements, test cases |
+| qa | `QA_TOKEN` | test runs (recording results) |
+
+Every role can read everything. Set the tokens as environment variables (on VibeHub in the service settings, never in git). The UI asks for a token once, keeps it in the browser (`localStorage`) and sends it as `Authorization: Bearer <token>`; **Sign out** at the bottom of the menu forgets it. The API answers `401` for a missing or wrong token and `403` when the role may not do that action. `/healthz` and `/readyz` stay public.
+
+**Local development:** if none of the three variables is set, the app runs in *open mode*: no login box, everyone acts as manager (the server logs a warning). To try the roles locally:
+
+```bash
+MANAGER_TOKEN=dev-manager ANALYST_TOKEN=dev-analyst QA_TOKEN=dev-qa node src/index.js
+MANAGER_TOKEN=dev-manager npm run seed   # seed sends the manager token
+```
+
 ## Data Storage
 
 The application supports in-memory storage and PostgreSQL.

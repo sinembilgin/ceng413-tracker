@@ -11,6 +11,7 @@ const testCaseRoutes = require('./routes/testCases');
 const executionRoutes = require('./routes/execution');
 const sprintRoutes = require('./routes/sprints');
 const historyRoutes = require('./routes/history');
+const { requireRole, isOpenMode } = require('./services/auth');
 
 // (Sinem)
 const app = express();
@@ -45,6 +46,15 @@ app.get('/', (_req, res) => {
 // (Kemal)
 app.use('/ui', express.static(path.join(__dirname, 'ui')));
 
+// Roles: every /api request needs a valid token (401), and writes need the right role (403).
+// Probes and the UI files above stay public, so VibeHub and the login box still work.
+app.use('/api', requireRole);
+
+// Lets the UI check a token and show which role is signed in
+app.get('/api/me', (req, res) => {
+  res.status(200).json({ role: req.role, openMode: isOpenMode() });
+});
+
 // (Kemal)
 // Feature routers, all under /api
 app.use('/api', projectRoutes);      // FR-01–04
@@ -58,6 +68,9 @@ app.use('/api', historyRoutes);      // FR-24 history (traceability graph)
 if (require.main === module) {
   const server = app.listen(port, () => {
     console.log(`Server listening on port ${port}`);
+    if (isOpenMode()) {
+      console.warn('No MANAGER_TOKEN / ANALYST_TOKEN / QA_TOKEN set: open mode, everyone is manager.');
+    }
   });
 
   function shutdown(signal) {

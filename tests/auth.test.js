@@ -1,0 +1,103 @@
+// Role tokens: 401 without/with a wrong token, 403 for a role that may not write, 200/201 when allowed.
+// Run: npm test  (the tokens below are fake test values, set only inside this test file)
+const { describe, it, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const app = require('../src/index');
+
+let server;
+let base;
+
+// Send a request with an optional token; return { status, json }
+async function api(method, path, token, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await fetch(base + path, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  return { status: res.status, json: text ? JSON.parse(text) : null };
+}
+
+describe('Role tokens', () => {
+  before(() => {
+    process.env.MANAGER_TOKEN = 'test-manager';
+    process.env.ANALYST_TOKEN = 'test-analyst';
+    process.env.QA_TOKEN = 'test-qa';
+    server = app.listen(0);
+    base = `http://127.0.0.1:${server.address().port}`;
+  });
+  after(() => {
+    delete process.env.MANAGER_TOKEN;
+    delete process.env.ANALYST_TOKEN;
+    delete process.env.QA_TOKEN;
+    server.close();
+  });
+
+  it('/healthz stays public', async () => {
+    assert.equal((await api('GET', '/healthz')).status, 200);
+  });
+
+  it('401 without a token or with a wrong token', async () => {
+    assert.equal((await api('GET', '/api/projects')).status, 401);
+    assert.equal((await api('GET', '/api/projects', 'wrong')).status, 401);
+  });
+
+  it('/api/me tells the role of the token', async () => {
+    const res = await api('GET', '/api/me', 'test-qa');
+    assert.equal(res.status, 200);
+    assert.equal(res.json.role, 'qa');
+    assert.equal(res.json.openMode, false);
+  });
+
+  it('every role can read', async () => {
+    for (const token of ['test-manager', 'test-analyst', 'test-qa']) {
+      assert.equal((await api('GET', '/api/projects', token)).status, 200);
+    }
+  });
+
+  it('analyst can create a project, qa gets 403', async () => {
+    assert.equal((await api('POST', '/api/projects', 'test-analyst', { name: 'A' })).status, 201);
+    assert.equal((await api('POST', '/api/projects', 'test-qa', { name: 'B' })).status, 403);
+  });
+
+  it('sprints: manager only', async () => {
+    const project = (await api('POST', '/api/projects', 'test-manager', { name: 'P' })).json;
+    const path = `/api/projects/${project.id}/sprints`;
+    assert.equal((await api('POST', path, 'test-analyst', { name: 'S1' })).status, 403);
+    assert.equal((await api('POST', path, 'test-manager', { name: 'S1' })).status, 201);
+  });
+
+  it('test runs: qa allowed, analyst gets 403', async () => {
+    const m = 'test-manager';
+    const project = (await api('POST', '/api/projects', m, { name: 'P2' })).json;
+    const epic = (await api('POST', `/api/projects/${project.id}/epics`, m, { title: 'E' })).json;
+    const reqItem = (await api('POST', `/api/epics/${epic.id}/requirements`, m, { title: 'R' })).json;
+    const tc = (await api('POST', '/api/test-cases', m, {
+      requirementId: reqItem.id,
+      title: 'T',
+      steps: [{ action: 'Open', expectedResult: 'Opens' }],
+    })).json;
+    const body = { stepResults: [{ stepId: tc.steps[0].id, status: 'passed' }] };
+    const path = `/api/test-cases/${tc.id}/runs`;
+
+    assert.equal((await api('POST', path, 'test-analyst', body)).status, 403);
+    assert.equal((await api('POST', path, 'test-qa', body)).status, 201);
+  });
+});
+
+describe('Open mode (no tokens set)', () => {
+  before(() => {
+    server = app.listen(0);
+    base = `http://127.0.0.1:${server.address().port}`;
+  });
+  after(() => server.close());
+
+  it('works without a token and acts as manager', async () => {
+    assert.equal((await api('GET', '/api/projects')).status, 200);
+    const me = (await api('GET', '/api/me')).json;
+    assert.equal(me.role, 'manager');
+    assert.equal(me.openMode, true);
+  });
+});

@@ -1,3 +1,4 @@
-// Start the page: load projects, which then loads every other section
+// Start the page: check the sign-in token (auth.js), then load projects,
+// which then loads every other section
 
-load();
+startApp();

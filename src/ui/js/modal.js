@@ -17,7 +17,8 @@ document.querySelectorAll('[data-open]').forEach((btn) => {
   btn.addEventListener('click', () => openModal(btn.dataset.open));
 });
 
-document.querySelectorAll('dialog.modal').forEach((dialog) => {
+// The login box (auth.js) is skipped: it must not close by × or a backdrop click
+document.querySelectorAll('dialog.modal:not(#dlgLogin)').forEach((dialog) => {
   // × butonu kapatır
   dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
 
