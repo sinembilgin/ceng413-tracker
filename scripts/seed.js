@@ -12,7 +12,11 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 150));
 async function api(method, path, body) {
   const res = await fetch(BASE + path, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      // If the app uses role tokens, seed as manager: MANAGER_TOKEN=... npm run seed
+      ...(process.env.MANAGER_TOKEN ? { Authorization: 'Bearer ' + process.env.MANAGER_TOKEN } : {}),
+    },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();

@@ -25,6 +25,7 @@
 | Demo data (seed) | `scripts/seed.js` (`npm run seed`) | Uses the public API against a running app |
 | History graph (FR-24) | `src/routes/history.js`, `src/services/history.js`, `src/ui/js/history.js`, `tests/history.test.js` | `buildHistory` turns project data into events |
 | Execution & Board (FR-18–24) | `src/routes/execution.js`, `src/ui/js/execution.js`, `tests/execution-live-status.test.js` | |
+| Roles / tokens | `src/services/auth.js`, `src/ui/js/auth.js`, `tests/auth.test.js` | Who may write what = `writeRoles()` in one place |
 | Status rules | `src/services/status.js` | `deriveTestStatus`, `deriveRequirementStatus`, `fetchLinkedTests` (used by requirements, sprints, board) |
 | UI shell & look | `src/ui/index.html`, `src/ui/styles.css`, `src/ui/js/common.js`, `src/ui/js/nav.js`, `src/ui/js/main.js` | Scripts load in order: common → features → nav → main; `nav.js` shows one view at a time |
 | Config / secrets | environment only | Key names in `docs/ARCHITECTURE.md`; values live in VibeHub service settings, never in git |
