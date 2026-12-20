@@ -244,7 +244,7 @@ function renderEventLog() {
     : '';
   const hidden = newestFirst.length - shown.length;
   historyMoreEl.hidden = newestFirst.length <= LOG_FIRST;
-  historyMoreEl.textContent = hidden > 0 ? `Show ${hidden} earlier events` : 'Show fewer';
+  historyMoreEl.textContent = hidden > 0 ? `Show ${hidden} earlier event${hidden === 1 ? '' : 's'}` : 'Show fewer';
 }
 
 // (Kemal)
@@ -272,14 +272,16 @@ function renderInsights() {
     const keys = joinKeys(lastFailed.map((l) => reqKey(l.id)));
     lines.push(['bad', `${lastFailed.length} requirement${lastFailed.length === 1 ? '' : 's'} failed ${lastFailed.length === 1 ? 'its' : 'their'} latest run.`, ` ${keys} ${lastFailed.length === 1 ? 'needs' : 'need'} a fix.`]);
   } else {
-    lines.push(['bad', 'No latest run is failing.', '']);
+    const anyRun = historyModel.events.some((e) => e.type === 'test_run');
+    lines.push(['bad', anyRun ? 'No latest run is failing.' : 'No test runs yet.', '']);
   }
 
   if (neverRun.length) {
     const keys = joinKeys([...new Set(neverRun.map((x) => reqKey(x.lane.id)))]);
     lines.push(['wait', `${neverRun.length} test${neverRun.length === 1 ? ' has' : 's have'} never run.`, ` ${keys} ${neverRun.length === 1 ? 'is' : 'are'} still waiting.`]);
   } else {
-    lines.push(['wait', 'Every test has run at least once.', '']);
+    const anyTest = historyModel.events.some((e) => e.type === 'test_case_created');
+    lines.push(['wait', anyTest ? 'Every test has run at least once.' : 'No test cases yet.', '']);
   }
 
   historyInsightsEl.replaceChildren();
