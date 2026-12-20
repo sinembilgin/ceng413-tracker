@@ -7,6 +7,12 @@
 const historyProjectEl = document.getElementById('historyProject');
 const historyGraphEl = document.getElementById('historyGraph');
 const historyCountEl = document.getElementById('historyCount');
+const historyDetailEl = document.getElementById('historyDetail');
+
+// (Kemal)
+// Son çizilen hesap (buildLanes sonucu) ve seçili koşumun id'si
+let historyModel = null;
+let selectedRunId = null;
 
 // (Kemal)
 // Küçük yardımcı: metni textContent ile koy (innerHTML değil, XSS olmasın diye)
@@ -90,14 +96,83 @@ function sprintLines(model) {
 }
 
 // (Kemal)
+function formatTime(iso) {
+  return new Date(iso).toLocaleString('en-GB', {
+    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  });
+}
+
+// (Kemal)
+// Detay kartındaki bir satır: solda etiket, sağda değer
+function detailRow(label, value) {
+  const row = textEl('div', 'hist-row');
+  row.appendChild(textEl('span', '', label));
+  row.appendChild(textEl('span', '', value));
+  return row;
+}
+
+// (Kemal)
+// Sağdaki kart: seçili test koşumunun ayrıntıları + iki buton
+function renderRunDetail() {
+  historyDetailEl.replaceChildren();
+  const event = historyModel && historyModel.events.find((e) => e.id === selectedRunId);
+  if (!event) {
+    historyDetailEl.appendChild(textEl('span', 'lbl', 'Test run'));
+    historyDetailEl.appendChild(textEl('p', 'muted', 'No test runs yet. Run a test on the Test Runs page.'));
+    return;
+  }
+  const lane = historyModel.lanes.find((l) => l.id === event.requirementId);
+
+  const head = textEl('div', 'hist-detail-head');
+  head.appendChild(textEl('span', 'lbl', `Test run #${event.runNo}`));
+  head.insertAdjacentHTML('beforeend', statusBadge(event.status)); // common.js, sabit durum metni
+  historyDetailEl.appendChild(head);
+  historyDetailEl.appendChild(textEl('h2', '', event.title));
+  historyDetailEl.appendChild(textEl('p', 'hist-note',
+    event.run.notes || `${event.run.passedSteps} of ${event.run.totalSteps} steps passed.`));
+
+  const rows = textEl('div');
+  rows.appendChild(detailRow('Requirement', `${reqKey(event.requirementId)} ${event.requirementTitle}`));
+  rows.appendChild(detailRow('Steps', `${event.run.passedSteps}/${event.run.totalSteps} passed`));
+  rows.appendChild(detailRow('When', formatTime(event.at)));
+  rows.appendChild(detailRow('Sprint', lane && lane.sprints.length ? lane.sprints.join(', ') : 'Not in a sprint'));
+  historyDetailEl.appendChild(rows);
+
+  const actions = textEl('div', 'hist-actions');
+  const again = textEl('button', 'btn pri', 'Run again');
+  again.type = 'button';
+  again.addEventListener('click', () => goRunTest(event.testCaseId)); // requirements.js
+  const open = textEl('button', 'btn', 'Open requirement');
+  open.type = 'button';
+  open.addEventListener('click', () => {
+    location.hash = '#/requirements';
+    openReqDetail(event.requirementId); // requirements.js
+  });
+  actions.append(again, open);
+  historyDetailEl.appendChild(actions);
+}
+
+// (Kemal)
+// Bir koşumu seç: halkayı o düğüme taşı ve kartı güncelle
+function selectRun(runId) {
+  selectedRunId = runId;
+  historyGraphEl.querySelectorAll('.n-run').forEach((btn) => {
+    btn.classList.toggle('is-selected', btn.dataset.run === runId);
+  });
+  renderRunDetail();
+}
+
+// (Kemal)
 // Grafiği çiz. Sütun sayısını CSS değişkeni olarak veriyoruz: 2 yarım sütun x N olay
 function renderHistory(data) {
   const model = buildLanes(data.events);
+  historyModel = model;
   historyGraphEl.replaceChildren();
   historyCountEl.textContent = `${model.n} events · ${model.lanes.length} requirements`;
 
   if (model.n === 0) {
     historyGraphEl.appendChild(textEl('p', 'muted', 'No events yet. Add a requirement, a test case or a sprint.'));
+    renderRunDetail();
     return;
   }
 
@@ -106,6 +181,11 @@ function renderHistory(data) {
   historyGraphEl.appendChild(headRow(model));
   for (const lane of model.lanes) historyGraphEl.appendChild(laneRow(lane));
   historyGraphEl.appendChild(sprintLines(model));
+
+  // Seçili koşum bu projede yoksa en son koşumu seç
+  const runs = model.events.filter((e) => e.type === 'test_run');
+  const keep = runs.some((e) => e.id === selectedRunId);
+  selectRun(keep ? selectedRunId : (runs.length ? runs[runs.length - 1].id : null));
 }
 
 // (Kemal)
@@ -147,6 +227,11 @@ function loadHistoryIfVisible() {
 
 // (Kemal)
 historyProjectEl.addEventListener('change', loadHistory);
+// Tek dinleyici: grafikte bir test run düğümüne tıklanınca onu seç
+historyGraphEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.n-run');
+  if (btn) selectRun(btn.dataset.run);
+});
 document.getElementById('refreshHistoryBtn').addEventListener('click', loadHistory);
 window.addEventListener('hashchange', loadHistoryIfVisible);
 

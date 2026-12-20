@@ -510,7 +510,19 @@ ul.item-list li .grow { flex: 1 1 auto; min-width: 0; }
 .hist-sprintlines { position: absolute; top: 42px; right: 0; bottom: 0; left: 0; pointer-events: none; }
 .hist-sprintlines div { display: flex; justify-content: center; }
 .hist-sprintlines div::after { content: ""; border-left: 1px dashed var(--border-hi); }
+.n-run.is-selected { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--text); }
 .hist-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+/* under the graph: event log (left) and the run card + insights (right) */
+.hist-below { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.hist-side { flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.hist-detail-head { display: flex; align-items: center; justify-content: space-between; }
+.hist-detail h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.hist-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.hist-row { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.hist-row span:first-child { color: var(--muted); }
+.hist-row span:last-child { text-align: right; }
+.hist-actions { display: flex; gap: 8px; }
+.hist-actions .pri { flex: 1; justify-content: center; }
 
 /* ---------- 6. Small screens ---------- */
 @media (max-width: 900px) {

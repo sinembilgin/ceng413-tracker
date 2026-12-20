@@ -55,6 +55,7 @@
 - Nothing new is stored: events come from existing `created_at` / `executed_at` columns. Projects, epics and sprint state changes have no timestamps, so they are not events.
 - Calculation (`src/ui/js/historyLanes.js`, pure, tested in `tests/historyLanes.test.js`): `buildLanes(events)` sorts events oldest first (time, then type, then id), numbers them 1..N, and walks each requirement's events, recomputing its status after every event with the same rule as `deriveRequirementStatus` (latest run of each test wins). A status change starts a new line segment. Statuses: `none` (no test), `wait` (tests not all passed), `ok` (verified), `bad` (failed); `none` and `wait` are both "waiting for tests" on the board.
 - UI (`src/ui/js/history.js`, "Traceability"): one CSS grid row per requirement, `grid-template-columns: 210px repeat(2N, 1fr)`. Event n's node is `grid-column: 2n / span 2`; a segment from event a to b is `2a+1 / 2b+1` (to the end: `/ -1`); all items share `grid-row: 1`. X axis is event order, not clock time. Sprint events are a label on top plus a dashed vertical line. Test run nodes are `<button>`s with an `aria-label`. Colours are CSS variables (`--hist-*`) in both theme blocks. The box scrolls sideways when there are many events. Text is set with `textContent`.
+- Run card (right): clicking a run node selects it (ring) and shows test, result, note, requirement, steps, time and sprint; "Run again" opens Test Runs with that test (`goRunTest`), "Open requirement" opens its details panel. The latest run is selected by default.
 
 ## UI
 
