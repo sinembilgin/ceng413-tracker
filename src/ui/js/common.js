@@ -26,17 +26,88 @@ const STATUS_LABEL = {
 };
 
 // (Kemal)
-// Coloured status pill. The colour comes from the CSS class status-<value> (styles.css).
-function statusBadge(status) {
-  const label = STATUS_LABEL[status] || status;
-  return `<span class="badge status-${escapeHtml(status)}">${escapeHtml(label)}</span>`;
+// v2 status icons: a ring with a mark inside, so the status is not shown by colour alone.
+// ✓ verified/passed (teal), ✕ failed (red), half-filled ring = waiting (amber), dashed ring = not run.
+const STATUS_ICON = {
+  verified: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#2DD4BF" stroke-width="1.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4" fill="none" stroke="#2DD4BF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  failed: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#FF7A7A" stroke-width="1.5"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" fill="none" stroke="#FF7A7A" stroke-width="1.6" stroke-linecap="round"/>',
+  waiting_for_tests: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#FBBF24" stroke-width="1.5"/><path d="M8 4a4 4 0 0 1 0 8z" fill="#FBBF24"/>',
+  not_run: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="2.5 2"/>',
+};
+STATUS_ICON.passed = STATUS_ICON.verified;
+
+function statusIcon(status, size = 16) {
+  const body = STATUS_ICON[status];
+  if (!body) return '';
+  return `<svg class="st-ico" width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
 }
 
 // (Kemal)
-// Priority is not a status, so it looks different: plain text + 1/2/3 small bars
-function priorityTag(priority) {
-  return `<span class="priority priority-${escapeHtml(priority)}" title="Priority: ${escapeHtml(priority)}">` +
-    `<i></i><i></i><i></i>${escapeHtml(priority)}</span>`;
+// Status pill (chip). The colour comes from the CSS class status-<value> (styles.css).
+function statusBadge(status) {
+  const label = STATUS_LABEL[status] || status;
+  return `<span class="badge status-${escapeHtml(status)}">${statusIcon(status, 14)}${escapeHtml(label)}</span>`;
+}
+
+// (Kemal)
+// Plain status (icon + text, no pill) for table cells and lists
+function statusText(status) {
+  const label = STATUS_LABEL[status] || status;
+  return `<span class="st st-${escapeHtml(status)}">${statusIcon(status)}${escapeHtml(label)}</span>`;
+}
+
+// (Kemal)
+// Priority is not a status, so it looks different: 1/2/3 small bars + the word
+const PRIORITY_LABEL = { high: 'High', medium: 'Medium', low: 'Low' };
+function priorityTag(priority, withText = true) {
+  const label = PRIORITY_LABEL[priority] || priority;
+  return `<span class="priority priority-${escapeHtml(priority)}" title="Priority: ${escapeHtml(label)}">` +
+    `<span class="pr" aria-hidden="true"><b></b><b></b><b></b></span>${withText ? escapeHtml(label) : `<span class="sr">${escapeHtml(label)} priority</span>`}</span>`;
+}
+
+// (Kemal)
+// One dot per test: teal = passed, red = failed, hollow = not run (at most 6 dots)
+function testDots(sum) {
+  const s = sum || { passed: 0, failed: 0, notRun: 0 };
+  const dots = [
+    ...Array(s.passed || 0).fill('d-pass'),
+    ...Array(s.failed || 0).fill('d-fail'),
+    ...Array(s.notRun || 0).fill('d-none'),
+  ];
+  return dots.slice(0, 6).map((c) => `<i class="dot ${c}"></i>`).join('');
+}
+
+// (Kemal)
+// Short readable id for a requirement, e.g. "LIB-3" = 3rd requirement of "Library App".
+// The database id is a long UUID, so the screen shows this instead. Filled by refreshKeys().
+let REQ_KEY = {};
+let ALL_REQS = []; // every requirement (all projects), last loaded by refreshKeys()
+function reqKey(id) {
+  return REQ_KEY[id] || '';
+}
+
+// (Kemal)
+// Rebuild REQ_KEY from the full list (oldest requirement of a project = 1)
+async function refreshKeys() {
+  const res = await fetch('/api/requirements');
+  if (!res.ok) return [];
+  const list = await res.json();
+  const projectNames = {};
+  allEpics.forEach((e) => { projectNames[e.projectId] = e.projectName; });
+  const byProject = {};
+  [...list]
+    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))
+    .forEach((r) => {
+      (byProject[r.projectId] = byProject[r.projectId] || []).push(r);
+    });
+  ALL_REQS = list;
+  REQ_KEY = {};
+  for (const [projectId, reqs] of Object.entries(byProject)) {
+    const name = projectNames[projectId] || 'REQ';
+    const prefix = (name.replace(/[^A-Za-z]/g, '').slice(0, 3) || 'REQ').toUpperCase();
+    reqs.forEach((r, i) => { REQ_KEY[r.id] = `${prefix}-${i + 1}`; });
+  }
+  return list;
 }
 
 // (Kemal)
@@ -51,6 +122,10 @@ const ICONS = {
   play: '<path d="M7 4l13 8-13 8z"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  warn: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+  board: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',
 };
 
 function icon(name) {
@@ -62,7 +137,16 @@ function icon(name) {
 document.querySelectorAll('[data-icon]').forEach((el) => {
   el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon));
 });
+// ... and status icons from data-st="verified" etc. (board column headers)
+document.querySelectorAll('[data-st]').forEach((el) => {
+  el.outerHTML = statusIcon(el.dataset.st);
+});
 
 // (İlayda)
 // Epics of all projects; filled by projects.js, used by the other modules
 let allEpics = [];
+
+// (Kemal) v2: the project chosen in the sidebar switcher ('' = all projects).
+// Saved in the browser, so a page refresh keeps it. See js/shell.js.
+let currentProjectId = localStorage.getItem('trackerProject') || '';
+let allProjects = [];

@@ -17,10 +17,12 @@ const PAD_X = 14;
 // (Kemal)
 // Requirement renkleri: sabit sırada, döngü yok. 7. requirement'tan sonrası gri.
 // Yeşil ve kırmızı burada yok, çünkü onlar sadece "passed/failed" için ayrıldı.
-const LANE_COLORS = ['#257de0', '#f47230', '#00b894', '#6a4ce2', '#ee7fac', '#f2a600'];
-const OTHER_COLOR = '#9ca3af';
-const MAIN_COLOR = '#2c3d66';
-const STATUS_COLOR = { passed: '#0aac23', failed: '#dc3c3d' };
+const LANE_COLORS = ['#60A5FA', '#FB923C', '#A78BFA', '#F472B6', '#FBBF24', '#22D3EE'];
+const OTHER_COLOR = '#6B7280';
+const MAIN_COLOR = '#C8F169';
+// (v2) dot borders use the panel colour of the dark theme
+const BG_COLOR = '#14171D';
+const STATUS_COLOR = { passed: '#2DD4BF', failed: '#FF7A7A' };
 
 // (Kemal)
 const KIND_LABEL = {
@@ -67,23 +69,23 @@ function drawDot(svg, event, x, y, color, rowIndex) {
     // Baklava (eşkenar dörtgen) = sprint
     g.appendChild(svgEl('rect', {
       x: x - 6, y: y - 6, width: 12, height: 12, rx: 2,
-      transform: `rotate(45 ${x} ${y})`, fill: MAIN_COLOR, stroke: '#fff', 'stroke-width': 2,
+      transform: `rotate(45 ${x} ${y})`, fill: MAIN_COLOR, stroke: BG_COLOR, 'stroke-width': 2,
     }));
   } else if (event.type === 'requirement_created') {
     // İçi boş halka = requirement'ın başladığı yer (dalın başı)
-    g.appendChild(svgEl('circle', { cx: x, cy: y, r: 6, fill: '#fff', stroke: color, 'stroke-width': 3 }));
+    g.appendChild(svgEl('circle', { cx: x, cy: y, r: 6, fill: BG_COLOR, stroke: color, 'stroke-width': 3 }));
   } else if (event.type === 'test_case_created') {
     // Dolu nokta = bu requirement'a test case eklendi
-    g.appendChild(svgEl('circle', { cx: x, cy: y, r: 6, fill: color, stroke: '#fff', 'stroke-width': 2 }));
+    g.appendChild(svgEl('circle', { cx: x, cy: y, r: 6, fill: color, stroke: BG_COLOR, 'stroke-width': 2 }));
   } else {
     // Koşum: yeşil ✓ veya kırmızı ✕ (renk tek başına anlam taşımasın diye işaret de var)
     const passed = event.status === 'passed';
     g.appendChild(svgEl('circle', {
       cx: x, cy: y, r: 9, fill: passed ? STATUS_COLOR.passed : STATUS_COLOR.failed,
-      stroke: '#fff', 'stroke-width': 2,
+      stroke: BG_COLOR, 'stroke-width': 2,
     }));
     const mark = svgEl('text', {
-      x, y: y + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#fff',
+      x, y: y + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#0D0F13',
     });
     mark.textContent = passed ? '✓' : '✕';
     g.appendChild(mark);
@@ -350,7 +352,8 @@ async function loadHistory() {
   if (!projRes.ok) return;
   const projectList = await projRes.json();
 
-  const prev = historyProjectEl.value;
+  // (Kemal) v2: start on the project chosen in the sidebar
+  const prev = historyProjectEl.value || currentProjectId;
   historyProjectEl.replaceChildren();
   for (const p of projectList) {
     const option = document.createElement('option');

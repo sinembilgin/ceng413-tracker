@@ -27,7 +27,7 @@
 | Execution & Board (FR-18–24) | `src/routes/execution.js`, `src/ui/js/execution.js`, `tests/execution-live-status.test.js` | |
 | Roles / tokens | `src/services/auth.js`, `src/ui/js/auth.js`, `tests/auth.test.js` | Who may write what = `writeRoles()` in one place |
 | Status rules | `src/services/status.js` | `deriveTestStatus`, `deriveRequirementStatus`, `fetchLinkedTests` (used by requirements, sprints, board) |
-| UI shell & look | `src/ui/index.html`, `src/ui/styles.css`, `src/ui/js/common.js`, `src/ui/js/nav.js`, `src/ui/js/main.js` | Scripts load in order: common → features → nav → main; `nav.js` shows one view at a time |
+| UI shell & look | `src/ui/index.html`, `src/ui/styles.css`, `src/ui/fonts/`, `src/ui/js/common.js`, `src/ui/js/shell.js`, `src/ui/js/nav.js`, `src/ui/js/main.js` | Scripts load in order: common → features → shell → nav → main; `shell.js` = sidebar (project switcher, counts, sprint card); `nav.js` shows one view at a time |
 | Config / secrets | environment only | Key names in `docs/ARCHITECTURE.md`; values live in VibeHub service settings, never in git |
 | Platform samples | `.vibehub/samples/` | Reference only — not the deployable app |
 | Agent maps | `AGENTS.md`, `PRODUCT.md`, `docs/` | Thin indexes — same change-set as code |
