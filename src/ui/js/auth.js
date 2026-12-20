@@ -68,6 +68,8 @@ async function checkToken() {
   document.getElementById('signOut').classList.toggle('hidden', me.openMode);
   // (Kemal) demo mode: switch role from the sidebar dropdown
   document.getElementById('roleSwitch').classList.toggle('hidden', !me.demoRoles);
+  // demo mode: the bottom row (role text + Sign out) is not needed any more
+  document.getElementById('whoRow').classList.toggle('hidden', Boolean(me.demoRoles));
   if (me.demoRoles) document.getElementById('roleSelect').value = me.role;
   return true;
 }
@@ -96,11 +98,12 @@ loginForm.addEventListener('submit', async (e) => {
 });
 
 // Sign out = forget the token and start again (the login box opens)
-document.getElementById('signOut').addEventListener('click', () => {
+// both Sign out buttons (sidebar bottom in token mode, next to the role picker in demo mode)
+document.querySelectorAll('[data-sign-out]').forEach((btn) => btn.addEventListener('click', () => {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(DEMO_KEY);
   location.reload();
-});
+}));
 
 // (Kemal) Demo role (login box + sidebar dropdown): remember the role and reload the data
 function useDemoRole(role) {

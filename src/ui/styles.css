@@ -145,6 +145,11 @@ p { margin: 0; }
 .demo-tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--amber-soft); color: var(--amber-ink); font-size: 11px; font-weight: 600; }
 .demo-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
 .demo-roles { display: flex; flex-direction: column; gap: 10px; }
+.role-row { display: flex; gap: 8px; }
+.role-row .cs-btn { flex: 1; }
+.signout-btn { width: 36px; height: 36px; }
+/* keyboard hints (Ctrl K, /, Esc) mean nothing on a touch screen */
+@media (hover: none), (max-width: 900px) { .kbd { display: none; } }
 .cs-label .ico { margin-right: 8px; vertical-align: -3px; color: var(--soft); }
 .cs-opt .ico { flex: none; color: var(--soft); }
 .who { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 6px 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }

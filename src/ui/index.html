@@ -67,17 +67,23 @@
       <!-- (Kemal) demo mode: change role from a dropdown, no token to type -->
       <div class="role-switch hidden" id="roleSwitch">
         <div class="role-head"><span class="lbl">Role</span><span class="demo-tag">Demo mode</span></div>
-        <select id="roleSelect" aria-label="Demo role">
-          <option value="manager" data-icon="manager">Manager</option>
-          <option value="analyst" data-icon="analyst">Analyst</option>
-          <option value="qa" data-icon="qa">QA</option>
-        </select>
+        <div class="role-row">
+          <select id="roleSelect" aria-label="Demo role">
+            <option value="manager" data-icon="manager">Manager</option>
+            <option value="analyst" data-icon="analyst">Analyst</option>
+            <option value="qa" data-icon="qa">QA</option>
+          </select>
+          <!-- (Kemal) sign out sits next to the role picker in demo mode -->
+          <button type="button" class="theme-btn signout-btn" data-sign-out aria-label="Sign out" title="Sign out">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          </button>
+        </div>
       </div>
 
       <!-- Signed-in role + sign out (js/auth.js) -->
-      <div class="who">
+      <div class="who" id="whoRow">
         <span id="whoRole"></span>
-        <button type="button" id="signOut" class="btn btn-sm hidden">Sign out</button>
+        <button type="button" id="signOut" class="btn btn-sm hidden" data-sign-out>Sign out</button>
       </div>
       </div>
     </aside>
