@@ -24,3 +24,17 @@ function showView() {
 
 window.addEventListener('hashchange', showView);
 showView();
+
+// (Kemal) Phone menu: the ☰ button opens/closes the menu as a dropdown.
+// Picking a page (the URL hash changes) or pressing Esc closes it again.
+const sideNavEl = document.getElementById('sideNav');
+const menuBtnEl = document.getElementById('menuBtn');
+function setMenuOpen(open) {
+  sideNavEl.classList.toggle('menu-open', open);
+  menuBtnEl.setAttribute('aria-expanded', String(open));
+}
+menuBtnEl.addEventListener('click', () => setMenuOpen(!sideNavEl.classList.contains('menu-open')));
+window.addEventListener('hashchange', () => setMenuOpen(false));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && sideNavEl.classList.contains('menu-open')) setMenuOpen(false);
+});

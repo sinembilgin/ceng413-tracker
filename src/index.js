@@ -11,7 +11,7 @@ const testCaseRoutes = require('./routes/testCases');
 const executionRoutes = require('./routes/execution');
 const sprintRoutes = require('./routes/sprints');
 const historyRoutes = require('./routes/history');
-const { requireRole, isOpenMode } = require('./services/auth');
+const { requireRole, isOpenMode, isDemoMode } = require('./services/auth');
 
 // (Sinem)
 const app = express();
@@ -52,7 +52,7 @@ app.use('/api', requireRole);
 
 // Lets the UI check a token and show which role is signed in
 app.get('/api/me', (req, res) => {
-  res.status(200).json({ role: req.role, openMode: isOpenMode() });
+  res.status(200).json({ role: req.role, openMode: isOpenMode(), demoRoles: isDemoMode() });
 });
 
 // (Kemal)
@@ -66,10 +66,16 @@ app.use('/api', historyRoutes);      // FR-24 history (traceability graph)
 
 // (Sinem)
 if (require.main === module) {
+  // (Kemal) the class demo runs with the role picker by default, so `npm start` is enough.
+  // Set DEMO_ROLES=false to switch it off (then role tokens or open mode apply).
+  if (process.env.DEMO_ROLES === undefined) process.env.DEMO_ROLES = 'true';
   const server = app.listen(port, () => {
     console.log(`Server listening on port ${port}`);
     if (isOpenMode()) {
       console.warn('No MANAGER_TOKEN / ANALYST_TOKEN / QA_TOKEN set: open mode, everyone is manager.');
+    }
+    if (isDemoMode()) {
+      console.warn('Demo mode on: roles are picked from a dropdown (set DEMO_ROLES=false to turn it off).');
     }
   });
 

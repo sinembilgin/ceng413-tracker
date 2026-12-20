@@ -15,23 +15,64 @@ const execHistoryListEl = document.getElementById('execHistoryList');
 let execCasesCache = [];
 
 // (Arda)
+// (Kemal) v2 card: short id + priority bars, title, epic tag, one dot per test
 function renderBoardColumn(container, items) {
   if (!items || items.length === 0) {
     container.innerHTML = '<p class="muted">None</p>';
     return;
   }
-  container.innerHTML = items.map((item) => `
-    <div class="board-item">
-      <strong>${escapeHtml(item.title)}</strong>
-      ${priorityTag(item.priority)}
-      <div class="muted">Epic: ${escapeHtml(item.epicTitle || item.epicId)}</div>
-      <div class="muted">
-        Tests: ${item.testSummary.total}
-        (Pass: ${item.testSummary.passed}, Fail: ${item.testSummary.failed}, Not run: ${item.testSummary.notRun})
-      </div>
-    </div>
-  `).join('');
+  container.innerHTML = items.map((item) => {
+    const s = item.testSummary;
+    let testsText = 'No tests';
+    if (s.failed) testsText = `${s.failed} failed`;
+    else if (s.passed && !s.notRun) testsText = `${s.passed} passed`;
+    else if (s.total) testsText = s.passed ? `${s.passed} passed · ${s.notRun} not run` : 'Not run';
+    return `
+    <button type="button" class="board-item" data-board-req="${escapeHtml(item.id)}" title="Open details">
+      <span class="bi-top"><span class="key">${escapeHtml(reqKey(item.id))}</span>${priorityTag(item.priority, false)}</span>
+      <h3>${escapeHtml(item.title)}</h3>
+      <span class="bi-foot">
+        <span class="tag">${escapeHtml(item.epicTitle || item.epicId)}</span>
+        <span class="bi-tests">${testDots(s)}${escapeHtml(testsText)}</span>
+      </span>
+    </button>`;
+  }).join('');
+  // (Kemal) click a card = open its details on the Requirements page
+  container.querySelectorAll('[data-board-req]').forEach((card) => {
+    card.onclick = () => {
+      location.hash = '#/requirements';
+      openReqDetail(card.dataset.boardReq);
+    };
+  });
 }
+
+// (Kemal)
+// Big verification panel: % verified, one bar piece per requirement, and the 3 counts
+function renderBoardSummary(data) {
+  const sum = data.summary;
+  const all = [...data.columns.verified, ...data.columns.failed, ...data.columns.waiting_for_tests];
+  const tests = all.reduce((n, r) => n + r.testSummary.total, 0);
+  const passing = all.reduce((n, r) => n + r.testSummary.passed, 0);
+  const percent = sum.totalRequirements ? Math.round((sum.verified / sum.totalRequirements) * 100) : 0;
+  const pieces = [
+    ...Array(sum.verified).fill('verified'),
+    ...Array(sum.failed).fill('failed'),
+    ...Array(sum.waitingForTests).fill('waiting_for_tests'),
+  ];
+  boardSummaryEl.innerHTML = `
+    <div class="p-head"><span class="lbl">Verification</span><span class="key">${tests} tests · ${passing} passing</span></div>
+    <div class="big"><b>${percent}%</b><span>${sum.verified} of ${sum.totalRequirements} requirements verified</span></div>
+    <div class="segbar" role="img" aria-label="${sum.verified} verified, ${sum.failed} failed, ${sum.waitingForTests} waiting for tests">
+      ${pieces.length ? pieces.map((p) => `<i class="s-${p}"></i>`).join('') : '<i class="s-empty"></i>'}
+    </div>
+    <div class="legend-big">
+      <span>${statusIcon('verified')}Verified <b>${sum.verified}</b></span>
+      <span>${statusIcon('failed')}Failed <b>${sum.failed}</b></span>
+      <span>${statusIcon('waiting_for_tests')}Waiting for tests <b>${sum.waitingForTests}</b></span>
+    </div>`;
+}
+
+let boardUpdatedAt = null;
 
 // (Arda)
 async function loadBoard() {
@@ -39,13 +80,17 @@ async function loadBoard() {
   boardEpicFilterEl.innerHTML =
     '<option value="">All Epics</option>' +
     allEpics
+      .filter((e) => !currentProjectId || e.projectId === currentProjectId)
       .map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.projectName)} — ${escapeHtml(e.title)}</option>`)
       .join('');
   if (allEpics.some((e) => e.id === prevEpic)) {
     boardEpicFilterEl.value = prevEpic;
   }
 
+  await refreshKeys();
   const params = new URLSearchParams();
+  // (Kemal) the project chosen in the sidebar
+  if (currentProjectId) params.set('projectId', currentProjectId);
   if (boardEpicFilterEl.value) params.set('epicId', boardEpicFilterEl.value);
   // (Kemal) board'u seçili sprinte göre filtrele
   const sprintSelect = document.getElementById('boardSprintFilter');
@@ -59,14 +104,36 @@ async function loadBoard() {
   document.getElementById('countFailed').textContent = data.summary.failed;
   document.getElementById('countVerified').textContent = data.summary.verified;
 
-  boardSummaryEl.textContent =
-    `Total requirements: ${data.summary.totalRequirements} · ` +
-    `Verified: ${data.summary.verified} · Failed: ${data.summary.failed} · Waiting: ${data.summary.waitingForTests}`;
+  renderBoardSummary(data);
+  const project = allProjects.find((p) => p.id === currentProjectId);
+  document.getElementById('boardLead').textContent =
+    `Every requirement in ${project ? project.name : 'all projects'}, placed by its latest test results.`;
 
   renderBoardColumn(colWaitingEl, data.columns.waiting_for_tests);
   renderBoardColumn(colFailedEl, data.columns.failed);
   renderBoardColumn(colVerifiedEl, data.columns.verified);
+  boardUpdatedAt = Date.now();
+  showBoardUpdated();
 }
+
+// (Kemal)
+// "Live": while the board is on screen it reloads itself every 15 seconds,
+// so a test run recorded by a teammate shows up without pressing Refresh.
+function showBoardUpdated() {
+  if (!boardUpdatedAt) return;
+  const sec = Math.round((Date.now() - boardUpdatedAt) / 1000);
+  document.getElementById('boardUpdated').textContent =
+    sec < 5 ? 'Live · updated just now' : `Live · updated ${sec}s ago`;
+}
+setInterval(() => {
+  const boardVisible = document.getElementById('view-board').classList.contains('active');
+  const dialogOpen = document.querySelector('dialog[open]');
+  if (boardVisible && !dialogOpen && !document.hidden && Date.now() - (boardUpdatedAt || 0) > 15000) {
+    loadBoard();
+  } else {
+    showBoardUpdated();
+  }
+}, 5000);
 
 // (Arda)
 async function loadExecutionTestCases() {
@@ -86,7 +153,7 @@ async function loadExecutionTestCases() {
   execTestSelectEl.innerHTML =
     '<option value="">Select a test case to run</option>' +
     execCasesCache
-      .map((tc) => `<option value="${escapeHtml(tc.id)}">${escapeHtml(tc.title)} (${escapeHtml(tc.status)})</option>`)
+      .map((tc) => `<option value="${escapeHtml(tc.id)}">${escapeHtml(reqKey(tc.requirementId))} · ${escapeHtml(tc.title)} (${escapeHtml(STATUS_LABEL[tc.status] || tc.status)})</option>`)
       .join('');
 
   if (execCasesCache.some((tc) => tc.id === prevSelected)) {
@@ -113,14 +180,14 @@ function renderExecutionSteps(testCase) {
   execStepsContainerEl.innerHTML = testCase.steps.map((step) => `
     <div class="test-step" data-exec-step="${escapeHtml(step.id)}">
       <div class="row">
-        <span class="step-number">Step ${step.order}: ${escapeHtml(step.action)}</span>
-        <select data-step-status>
-          <option value="passed">passed</option>
-          <option value="failed">failed</option>
+        <span class="st"><span class="num">${step.order}</span><span class="step-act">${escapeHtml(step.action)}</span></span>
+        <select data-step-status aria-label="Step ${step.order} result">
+          <option value="passed">Passed</option>
+          <option value="failed">Failed</option>
         </select>
       </div>
-      <div class="muted">Expected: ${escapeHtml(step.expectedResult)}</div>
-      <input data-step-actual placeholder="Actual result / comment (optional)" style="width: 100%; box-sizing: border-box;" />
+      <div class="step-exp">→ Expected: ${escapeHtml(step.expectedResult)}</div>
+      <input data-step-actual placeholder="Actual result / comment (optional)" />
     </div>
   `).join('');
 }
@@ -133,19 +200,18 @@ function renderExecutionHistory(runs) {
   }
 
   execHistoryListEl.innerHTML = runs.map((run) => {
-    const timeText = new Date(run.executedAt).toLocaleString();
+    const timeText = new Date(run.executedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     return `
       <div class="test-step">
         <div class="row">
-          <strong>Run Result: ${statusBadge(run.status)}</strong>
-          <span class="muted">${escapeHtml(timeText)}</span>
+          <span>${statusBadge(run.status)}</span>
+          <span class="key">${escapeHtml(timeText)}</span>
         </div>
-        ${run.notes ? `<p>Notes: ${escapeHtml(run.notes)}</p>` : ''}
+        ${run.notes ? `<p class="small"><span class="muted">Notes:</span> ${escapeHtml(run.notes)}</p>` : ''}
         <ol class="test-step-list">
           ${run.stepResults.map((sr) => `
             <li>
-              <strong>${escapeHtml(sr.action)}</strong> →
-              ${statusBadge(sr.status)}
+              ${statusText(sr.status)} <span>${escapeHtml(sr.action)}</span>
               ${sr.actualResult ? `<span class="muted">(${escapeHtml(sr.actualResult)})</span>` : ''}
             </li>
           `).join('')}

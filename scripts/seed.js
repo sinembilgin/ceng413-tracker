@@ -16,6 +16,8 @@ async function api(method, path, body) {
       'Content-Type': 'application/json',
       // If the app uses role tokens, seed as manager: MANAGER_TOKEN=... npm run seed
       ...(process.env.MANAGER_TOKEN ? { Authorization: 'Bearer ' + process.env.MANAGER_TOKEN } : {}),
+      // With DEMO_ROLES=true the app takes this one-click role instead (ignored otherwise)
+      'X-Demo-Role': 'manager',
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });

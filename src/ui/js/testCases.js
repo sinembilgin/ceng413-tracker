@@ -37,9 +37,12 @@ async function loadTestRequirements() {
   const previous = tcRequirement.value;
   const previousFilter = tcFilter.value;
 
-  const options = allRequirements.map((r) =>
+  // (Kemal) v2: short id first, only the sidebar's project
+  const options = allRequirements
+    .filter((r) => !currentProjectId || r.projectId === currentProjectId)
+    .map((r) =>
     `<option value="${escapeHtml(r.id)}">
-      ${escapeHtml(r.epicTitle)} — ${escapeHtml(r.title)}
+      ${escapeHtml(reqKey(r.id))} · ${escapeHtml(r.epicTitle)} — ${escapeHtml(r.title)}
     </option>`
   ).join('');
 
@@ -198,55 +201,60 @@ async function loadTestCases() {
       return;
     }
 
-    testCasesEl.innerHTML = cases.map((item) => {
+    // (Kemal) v2: only the test cases of the project chosen in the sidebar
+    const shown = cases.filter((item) => {
+      const req = allRequirements.find((r) => r.id === item.requirementId);
+      return !currentProjectId || (req && req.projectId === currentProjectId);
+    });
+    if (shown.length === 0) {
+      testCasesEl.innerHTML = '<div class="panel pad"><p class="muted">No test cases found.</p></div>';
+      return;
+    }
+
+    testCasesEl.innerHTML = shown.map((item) => {
       const requirement = allRequirements.find(
         (r) => r.id === item.requirementId
       );
 
       return `
-        <div class="card">
+        <div class="card tc-card" data-test-id="${escapeHtml(item.id)}">
           <div class="row">
             <div>
-              <strong>${escapeHtml(item.title)}</strong>
-              ${statusBadge(item.status)}
-
-              <div class="muted">
-                Requirement:
+              <div class="tc-title">${escapeHtml(item.title)}</div>
+              <div class="muted small">
+                <span class="key">${escapeHtml(reqKey(item.requirementId))}</span>
                 ${escapeHtml(requirement?.title || item.requirementId)}
               </div>
             </div>
-
-            <div>
-              <button type="button"
-                data-edit-test="${escapeHtml(item.id)}">${icon('edit')}Edit</button>
-
-              <!-- (Kemal) "Duplicate" = makes a new copy (clearer than "Copy") -->
-              <button type="button"
-                data-copy-test="${escapeHtml(item.id)}">${icon('copy')}Duplicate</button>
-
-              <button type="button" class="danger"
-                data-delete-test="${escapeHtml(item.id)}">${icon('trash')}Delete</button>
-            </div>
+            ${statusBadge(item.status)}
           </div>
 
           ${item.description
-            ? `<p>${escapeHtml(item.description)}</p>`
+            ? `<p class="muted">${escapeHtml(item.description)}</p>`
             : ''}
 
-          <div class="box">
-            <strong>Test Steps (${item.steps.length})</strong>
-
-            <ol class="test-step-list">
-              ${item.steps.map((step) => `
-                <li>
-                  <strong>Action:</strong>
-                  ${escapeHtml(step.action)}
-                  <br />
-                  <strong>Expected Result:</strong>
-                  ${escapeHtml(step.expectedResult)}
-                </li>
+          <div class="linked">
+            <div class="linked-head"><span class="lbl">Test steps · ${item.steps.length}</span></div>
+            <ol class="steps">
+              ${item.steps.map((step, i) => `
+                <li><span class="num">${i + 1}</span><div>
+                  <div class="step-act">${escapeHtml(step.action)}</div>
+                  <div class="step-exp">→ ${escapeHtml(step.expectedResult)}</div>
+                </div></li>
               `).join('')}
             </ol>
+          </div>
+
+          <div class="tc-actions">
+            <button type="button"
+              data-edit-test="${escapeHtml(item.id)}">${icon('edit')}Edit</button>
+
+            <!-- (Kemal) "Duplicate" = makes a new copy (clearer than "Copy") -->
+            <button type="button"
+              data-copy-test="${escapeHtml(item.id)}">${icon('copy')}Duplicate</button>
+
+            <button type="button" class="danger"
+              data-delete-test="${escapeHtml(item.id)}">${icon('trash')}Delete</button>
           </div>
         </div>
       `;

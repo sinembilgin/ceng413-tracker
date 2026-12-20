@@ -39,7 +39,7 @@ async function loadFromPg(projectId) {
     [projectId]
   );
   const runRes = await pool.query(
-    `SELECT tr.test_case_id, tr.status, tr.step_results, tr.notes, tr.executed_at
+    `SELECT tr.id, tr.test_case_id, tr.status, tr.step_results, tr.notes, tr.executed_at
      FROM test_runs tr
      JOIN test_cases tc ON tc.id = tr.test_case_id
      JOIN requirements r ON r.id = tc.requirement_id
@@ -77,11 +77,11 @@ async function loadFromPg(projectId) {
       createdAt: t.created_at, stepCount: Number(t.step_count),
     })),
     runs: runRes.rows.map((run) => ({
-      testCaseId: run.test_case_id, status: run.status,
+      id: run.id, testCaseId: run.test_case_id, status: run.status,
       stepResults: run.step_results, notes: run.notes, executedAt: run.executed_at,
     })),
     sprints: sprintRes.rows.map((s) => ({
-      name: s.name, state: s.state, startDate: s.start_date,
+      id: s.id, name: s.name, state: s.state, startDate: s.start_date,
       endDate: s.end_date, createdAt: s.created_at,
     })),
     sprintNamesByRequirement,

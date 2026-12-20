@@ -3,284 +3,458 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CENG413 Tracker</title>
+  <meta name="color-scheme" content="dark light" />
+  <title>Requirement Tracker</title>
+  <!-- (Kemal) tab icon: the same lime diamond as the logo, inline SVG (no extra file) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23C8F169'/%3E%3Cpath d='M16 7l9 9-9 9-9-9z' fill='%230D0F13'/%3E%3C/svg%3E" />
+  <link rel="preload" href="/ui/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/ui/styles.css" />
+  <script src="/ui/js/theme.js"></script>
 </head>
 <body>
-  <!-- (Kemal) app layout: left menu (with the logo on top) + one view at a time.
+  <!-- (Kemal) v2 "modern" layout (Claude Design board "v2 modern"): dark or light theme, one accent colour.
+       Left: sidebar with project switcher, menu and the active sprint. Right: one view at a time.
        Icons are small inline SVGs drawn with the text colour (currentColor), no icon library. -->
-  <div class="layout">
-      <nav class="sidebar" id="sideNav">
-        <div class="brand">
-          <span class="logo">◆</span>
-          <div>
-            <h1>CENG413 Tracker</h1>
-            <p class="sub">Software quality tracker</p>
-          </div>
-        </div>
-        <a href="#/projects" data-view="projects"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projects</a>
-        <a href="#/requirements" data-view="requirements"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Requirements</a>
-        <a href="#/tests" data-view="tests"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg>Test Cases</a>
-        <a href="#/sprints" data-view="sprints"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>Sprints</a>
-        <a href="#/board" data-view="board"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>Live Board</a>
-        <a href="#/runs" data-view="runs"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg>Test Runs</a>
-        <a href="#/history" data-view="history"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10M18 9a6 6 0 0 1-6 6H8"/></svg>History</a>
-        <!-- Signed-in role + sign out, pushed to the bottom of the menu (js/auth.js) -->
-        <div class="who">
-          <span id="whoRole" class="muted"></span>
-          <button type="button" id="signOut" class="hidden">Sign out</button>
-        </div>
+  <div class="app">
+    <aside class="side" id="sideNav">
+      <div class="brand">
+        <span class="logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l10 10-10 10L2 12z"/></svg></span>
+        <span class="brand-name">Requirement Tracker</span>
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch theme"></button>
+        <!-- (Kemal) phones only: opens the menu below as a dropdown (js/nav.js) -->
+        <button type="button" class="theme-btn menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="sideMenu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+
+      <!-- (Kemal) everything below the logo. Wide screen: a normal sidebar. Phone: a dropdown. -->
+      <div class="side-menu" id="sideMenu">
+
+      <!-- Project switcher: the real <select> lies on top of the box (invisible), so it stays
+           a normal, keyboard-friendly select. js/shell.js fills it. -->
+      <label class="proj">
+        <span class="proj-avatar" id="projAvatar">∗</span>
+        <span class="proj-text">
+          <span class="proj-name" id="projBoxName">All projects</span>
+          <span class="proj-meta" id="projMeta"></span>
+        </span>
+        <svg class="proj-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>
+        <span class="sr">Current project</span>
+        <select id="projectSwitch"><option value="">All projects</option></select>
+      </label>
+
+      <button type="button" class="cmd" id="searchBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        Search<span class="kbd">Ctrl K</span>
+      </button>
+
+      <nav class="nav" aria-label="Main">
+        <a href="#/projects" data-view="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projects<span class="n" id="navCountProjects"></span></a>
+        <a href="#/requirements" data-view="requirements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Requirements<span class="n" id="navCountRequirements"></span></a>
+        <a href="#/tests" data-view="tests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg>Test Cases<span class="n" id="navCountTests"></span></a>
+        <a href="#/sprints" data-view="sprints"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Sprints<span class="n" id="navCountSprints"></span></a>
+        <a href="#/board" data-view="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>Live Board</a>
+        <a href="#/runs" data-view="runs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Test Runs</a>
+        <a href="#/history" data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-5 4-11 8"/></svg>History</a>
       </nav>
 
+      <div class="side-fill"></div>
+
+      <!-- Active sprint of the current project (js/shell.js) -->
+      <a href="#/sprints" class="mini hidden" id="miniSprint"></a>
+
+      <!-- (Kemal) Demo mode only (DEMO_ROLES=true): switch role with one click (js/auth.js) -->
+      <!-- (Kemal) demo mode: change role from a dropdown, no token to type -->
+      <div class="role-switch hidden" id="roleSwitch">
+        <div class="role-head"><span class="lbl">Role</span><span class="demo-tag">Demo mode</span></div>
+        <div class="role-row">
+          <select id="roleSelect" aria-label="Demo role">
+            <option value="manager" data-icon="manager">Manager</option>
+            <option value="analyst" data-icon="analyst">Analyst</option>
+            <option value="qa" data-icon="qa">QA</option>
+          </select>
+          <!-- (Kemal) sign out sits next to the role picker in demo mode -->
+          <button type="button" class="theme-btn signout-btn" data-sign-out aria-label="Sign out" title="Sign out">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Signed-in role + sign out (js/auth.js) -->
+      <div class="who" id="whoRow">
+        <span id="whoRole"></span>
+        <button type="button" id="signOut" class="btn btn-sm hidden" data-sign-out>Sign out</button>
+      </div>
+      </div>
+    </aside>
+
     <main class="content">
+      <div class="wrap">
+
       <!-- (Sinem) -->
       <section class="view" id="view-projects">
-        <div class="view-head">
-          <h2>Projects &amp; Epics</h2>
-          <span class="fr">FR-01–04</span>
-          <button type="button" class="new-btn" data-open="dlgProject">+ New Project</button>
+        <div class="topbar">
+          <div class="crumbs"><span>Requirement Tracker</span><span>/</span><span class="here">Projects</span></div>
+          <button type="button" class="btn pri" data-open="dlgProject" data-icon="plus">New project</button>
+        </div>
+        <div class="page-head">
+          <div class="h1row"><h1>Projects &amp; Epics</h1><span class="fr mono">FR-01–04</span></div>
+          <p class="lead" id="projectsLead">Every project and its epics. Pick one in the sidebar to focus the other pages on it.</p>
         </div>
         <!-- (Kemal) form opens in a modal (native <dialog>), see js/modal.js -->
         <dialog class="modal" id="dlgProject">
           <button type="button" class="modal-x" data-close aria-label="Close">×</button>
           <form id="projectForm">
-            <strong>New Project</strong>
-            <input id="projName" placeholder="Project name" required />
-            <input id="projDesc" placeholder="Description (optional)" />
-            <button type="submit">Add</button>
+            <strong>New project</strong>
+            <label class="field">Name<input id="projName" placeholder="Project name" required /></label>
+            <label class="field">Description<input id="projDesc" placeholder="Optional" /></label>
+            <button type="submit" class="btn pri">Add project</button>
           </form>
         </dialog>
         <!-- (Kemal) Rename opens this small modal instead of the browser's prompt() pop-up -->
         <dialog class="modal" id="dlgRename">
           <button type="button" class="modal-x" data-close aria-label="Close">×</button>
           <form id="renameForm">
-            <strong>Rename Project</strong>
-            <input id="renameName" placeholder="Project name" required />
-            <button type="submit">Save</button>
+            <strong>Rename project</strong>
+            <label class="field">Name<input id="renameName" placeholder="Project name" required /></label>
+            <button type="submit" class="btn pri">Save</button>
           </form>
         </dialog>
         <div id="projects" class="grid-cards"></div>
       </section>
+
       <!-- (İlayda) -->
       <section class="view" id="view-requirements">
-        <div class="view-head">
-          <h2>Requirements</h2>
-          <span class="fr">FR-05–08</span>
-          <button type="button" class="new-btn" data-open="dlgRequirement">+ New Requirement</button>
+        <div class="topbar">
+          <div class="crumbs"><span data-crumb-project>All projects</span><span>/</span><span class="here">Requirements</span></div>
+          <button type="button" class="btn pri" data-open="dlgRequirement" data-icon="plus">New requirement</button>
+        </div>
+        <div class="page-head">
+          <div class="h1row"><h1>Requirements</h1><span class="fr mono">FR-05–08</span></div>
+          <p class="lead" id="reqLead"></p>
         </div>
         <dialog class="modal" id="dlgRequirement">
           <button type="button" class="modal-x" data-close aria-label="Close">×</button>
           <form id="requirementForm">
-            <strong>New Requirement</strong>
-            <select id="reqEpic" required></select>
-            <input id="reqTitle" placeholder="Requirement title" required />
-            <select id="reqPriority">
-              <option value="medium">medium</option>
-              <option value="high">high</option>
-              <option value="low">low</option>
-            </select>
-            <input id="reqDesc" placeholder="Description (optional)" style="width: 100%; box-sizing: border-box;" />
-            <textarea id="reqCriteria" rows="2" placeholder="Acceptance criteria (optional)"></textarea>
-            <button type="submit">Add Requirement</button>
+            <strong>New requirement</strong>
+            <label class="field">Epic<select id="reqEpic" required></select></label>
+            <label class="field">Title<input id="reqTitle" placeholder="Requirement title" required /></label>
+            <label class="field">Priority
+              <select id="reqPriority">
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="low">Low</option>
+              </select>
+            </label>
+            <label class="field">Description<input id="reqDesc" placeholder="Optional" /></label>
+            <label class="field">Acceptance criteria<textarea id="reqCriteria" rows="3" placeholder="Optional"></textarea></label>
+            <button type="submit" class="btn pri">Add requirement</button>
+          </form>
+        </dialog>
+        <!-- (Kemal) v2: "Edit" in the details panel opens this modal (same PATCH as before) -->
+        <dialog class="modal" id="dlgEditRequirement">
+          <button type="button" class="modal-x" data-close aria-label="Close">×</button>
+          <form id="editReqForm">
+            <strong>Edit requirement</strong>
+            <label class="field">Epic<select name="epicId"></select></label>
+            <label class="field">Title<input name="title" required /></label>
+            <label class="field">Priority
+              <select name="priority">
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </label>
+            <label class="field">Description<input name="description" placeholder="Description" /></label>
+            <label class="field">Acceptance criteria<textarea name="acceptanceCriteria" rows="3" placeholder="Acceptance criteria"></textarea></label>
+            <button type="submit" class="btn pri">Save</button>
           </form>
         </dialog>
 
-          <!-- Filters: one row above the list -->
-          <div class="toolbar">
-            <select id="filterEpic"><option value="">All Epics</option></select>
-            <select id="filterPriority">
-              <option value="">All Priorities</option>
-              <option value="high">high</option>
-              <option value="medium">medium</option>
-              <option value="low">low</option>
-            </select>
-            <select id="filterStatus">
-              <option value="">All Statuses</option>
-              <option value="waiting_for_tests">waiting_for_tests</option>
-              <option value="verified">verified</option>
-              <option value="failed">failed</option>
-            </select>
-            <input id="filterSearch" placeholder="Search title, description, criteria..." />
-            <button type="button" id="clearFilters">Clear</button>
-          </div>
+        <!-- Filters: one row above the list -->
+        <div class="toolbar">
+          <label class="search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span class="sr">Search requirements</span>
+            <input id="filterSearch" type="search" placeholder="Search title, description, criteria" />
+            <span class="kbd">/</span>
+          </label>
+          <select id="filterStatus" class="sel" aria-label="Status">
+            <option value="">Status</option>
+            <option value="waiting_for_tests">Waiting for tests</option>
+            <option value="verified">Verified</option>
+            <option value="failed">Failed</option>
+          </select>
+          <select id="filterPriority" class="sel" aria-label="Priority">
+            <option value="">Priority</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <select id="filterEpic" class="sel" aria-label="Epic"><option value="">Epic</option></select>
+          <button type="button" id="clearFilters" class="btn ghost">Clear</button>
+          <span class="showing" id="reqShowing"></span>
+        </div>
+        <div class="req-split">
           <div id="requirements" class="table-wrap"></div>
+          <aside class="panel req-detail hidden" id="reqDetail" aria-label="Requirement details"></aside>
+        </div>
       </section>
+
       <!-- (Deniz) -->
       <section class="view" id="view-tests">
-        <div class="view-head">
-          <h2>Test Cases</h2>
-          <span class="fr">FR-09–13</span>
-          <button type="button" class="new-btn" data-open="dlgTestCase">+ New Test Case</button>
+        <div class="topbar">
+          <div class="crumbs"><span data-crumb-project>All projects</span><span>/</span><span class="here">Test Cases</span></div>
+          <button type="button" class="btn pri" data-open="dlgTestCase" data-icon="plus">New test case</button>
+        </div>
+        <div class="page-head">
+          <div class="h1row"><h1>Test Cases</h1><span class="fr mono">FR-09–13</span></div>
+          <p class="lead">Step-by-step checks, each linked to one requirement.</p>
         </div>
         <dialog class="modal modal-wide" id="dlgTestCase">
           <button type="button" class="modal-x" data-close aria-label="Close">×</button>
           <form id="testCaseForm">
             <strong id="testFormHeading">New Test Case</strong>
-
-            <select id="tcRequirement" required></select>
-
-            <input id="tcTitle"
-              placeholder="Test case title" required />
-
-            <textarea id="tcDescription" rows="2"
-              placeholder="Description (optional)"></textarea>
+            <label class="field">Requirement<select id="tcRequirement" required></select></label>
+            <label class="field">Title<input id="tcTitle" placeholder="Test case title" required /></label>
+            <label class="field">Description<textarea id="tcDescription" rows="2" placeholder="Optional"></textarea></label>
 
             <div class="box">
-              <strong>Test Steps</strong>
-              <p class="muted">
-                Define the action and expected result for each step.
-              </p>
-
+              <span class="lbl">Test steps</span>
+              <p class="muted small">Define the action and expected result for each step.</p>
               <div id="tcSteps"></div>
-
-              <button type="button" id="addTestStep">
-                + Add Step
-              </button>
+              <button type="button" id="addTestStep" class="btn dashed" data-icon="plus">Add step</button>
             </div>
 
-            <button type="submit" id="saveTestCase">
-              Add Test Case
-            </button>
-
-            <button type="button" id="cancelTestEdit"
-              class="hidden">
-              Cancel
-            </button>
+            <div class="form-actions">
+              <button type="submit" id="saveTestCase" class="btn pri">Add Test Case</button>
+              <button type="button" id="cancelTestEdit" class="btn hidden">Cancel</button>
+            </div>
           </form>
         </dialog>
 
-          <div class="toolbar">
-            <select id="filterTestRequirement">
-              <option value="">All Requirements</option>
-            </select>
-          </div>
-          <div id="testCases" class="grid-cards wide-cards"></div>
+        <div class="toolbar">
+          <select id="filterTestRequirement" class="sel" aria-label="Requirement">
+            <option value="">All Requirements</option>
+          </select>
+        </div>
+        <div id="testCases" class="grid-cards wide-cards"></div>
       </section>
+
       <!-- (Kemal) -->
       <section class="view" id="view-sprints">
-        <div class="view-head">
-          <h2>Sprints</h2>
-          <span class="fr">FR-14–17</span>
-          <button type="button" class="new-btn" data-open="dlgSprint">+ New Sprint</button>
+        <div class="topbar">
+          <div class="crumbs"><span data-crumb-project>All projects</span><span>/</span><span class="here">Sprints</span></div>
+          <button type="button" class="btn pri" data-open="dlgSprint" data-icon="plus">New sprint</button>
+        </div>
+        <div class="page-head">
+          <div class="h1row"><h1>Sprints</h1><span class="fr mono">FR-14–17</span></div>
+          <p class="lead" id="sprintsLead"></p>
         </div>
         <dialog class="modal" id="dlgSprint">
           <button type="button" class="modal-x" data-close aria-label="Close">×</button>
           <form id="sprintForm">
-            <strong>New Sprint</strong>
-            <select id="sprintProject" required></select>
-            <input id="sprintName" placeholder="Sprint name" required />
-            <input id="sprintGoal" placeholder="Goal (optional)" />
-            <label class="muted">Start <input type="date" id="sprintStart" /></label>
-            <label class="muted">End <input type="date" id="sprintEnd" /></label>
-            <button type="submit">Add Sprint</button>
+            <strong>New sprint</strong>
+            <label class="field">Project<select id="sprintProject" required></select></label>
+            <label class="field">Name<input id="sprintName" placeholder="Sprint name" required /></label>
+            <label class="field">Goal<input id="sprintGoal" placeholder="Optional" /></label>
+            <div class="field-row">
+              <label class="field">Start<input type="date" id="sprintStart" /></label>
+              <label class="field">End<input type="date" id="sprintEnd" /></label>
+            </div>
+            <button type="submit" class="btn pri">Add sprint</button>
           </form>
         </dialog>
+        <section class="panel timeline-panel" id="sprintTimeline" aria-label="Sprint timeline"></section>
         <div id="sprints"></div>
       </section>
+
       <!-- (Arda) -->
       <section class="view" id="view-board">
-        <div class="view-head">
-          <h2>Live Status Board</h2>
-          <span class="fr">FR-22–24</span>
-        </div>
-      <div class="card">
-        <div class="toolbar">
-            <select id="boardEpicFilter">
-              <option value="">All Epics</option>
-            </select>
+        <div class="topbar">
+          <div class="crumbs"><span data-crumb-project>All projects</span><span>/</span><span class="here">Live Board</span></div>
+          <div class="top-actions">
+            <span class="live-note"><span class="live"></span><span id="boardUpdated">Live</span></span>
             <!-- (Kemal) sprint filtresi -->
-            <select id="boardSprintFilter">
+            <select id="boardSprintFilter" class="sel" aria-label="Sprint">
               <option value="">All Sprints</option>
             </select>
-            <button type="button" id="refreshBoardBtn" data-icon="refresh">Refresh</button>
+            <select id="boardEpicFilter" class="sel" aria-label="Epic">
+              <option value="">All Epics</option>
+            </select>
+            <button type="button" id="refreshBoardBtn" class="btn" data-icon="refresh">Refresh</button>
+          </div>
         </div>
-        <div id="boardSummary" class="muted"></div>
+        <div class="page-head">
+          <div class="h1row"><h1>Live Board</h1><span class="fr mono">FR-22–24</span></div>
+          <p class="lead" id="boardLead">Every requirement, placed by its latest test results.</p>
+        </div>
+        <div class="board-top">
+          <section class="panel verify-panel" id="boardSummary" aria-label="Verification"></section>
+          <section class="panel sprint-panel" id="boardSprintPanel" aria-label="Active sprint"></section>
+        </div>
         <div class="board-grid">
-          <div class="board-col">
-            <h3>Waiting for Tests <span id="countWaiting" class="badge status-waiting_for_tests">0</span></h3>
-            <div id="colWaiting"></div>
-          </div>
-          <div class="board-col">
-            <h3>Failed <span id="countFailed" class="badge status-failed">0</span></h3>
-            <div id="colFailed"></div>
-          </div>
-          <div class="board-col">
-            <h3>Verified <span id="countVerified" class="badge status-verified">0</span></h3>
-            <div id="colVerified"></div>
-          </div>
+          <section class="board-col">
+            <div class="colh"><span data-st="waiting_for_tests"></span><h2>Waiting for tests</h2><span id="countWaiting" class="cnt mono">0</span></div>
+            <div id="colWaiting" class="col-items"></div>
+          </section>
+          <section class="board-col">
+            <div class="colh"><span data-st="failed"></span><h2>Failed</h2><span id="countFailed" class="cnt mono">0</span></div>
+            <div id="colFailed" class="col-items"></div>
+          </section>
+          <section class="board-col">
+            <div class="colh"><span data-st="verified"></span><h2>Verified</h2><span id="countVerified" class="cnt mono">0</span></div>
+            <div id="colVerified" class="col-items"></div>
+          </section>
         </div>
-      </div>
       </section>
+
       <!-- (Arda) -->
       <section class="view" id="view-runs">
-        <div class="view-head">
-          <h2>Test Runs</h2>
-          <span class="fr">FR-18–21, FR-24</span>
+        <div class="topbar">
+          <div class="crumbs"><span data-crumb-project>All projects</span><span>/</span><span class="here">Test Runs</span></div>
         </div>
-        <div class="view-split wide-side">
-          <div class="side">
-          <form id="testRunForm">
-            <strong>Execute Test Case</strong>
-            <select id="execTestSelect" required>
-              <option value="">Select a test case to run</option>
-            </select>
-            <div id="execStepsContainer" class="box">
-              <span class="muted">Select a test case above to enter step results.</span>
+        <div class="page-head">
+          <div class="h1row"><h1>Test Runs</h1><span class="fr mono">FR-18–21</span></div>
+          <p class="lead">Run a test case step by step. The requirement's status follows the latest run.</p>
+        </div>
+        <div class="runs-split">
+          <section class="panel pad">
+            <form id="testRunForm">
+              <span class="lbl">Execute test case</span>
+              <select id="execTestSelect" required>
+                <option value="">Select a test case to run</option>
+              </select>
+              <div id="execStepsContainer" class="box">
+                <span class="muted">Select a test case above to enter step results.</span>
+              </div>
+              <label class="field">Run notes<textarea id="execNotes" rows="2" placeholder="Optional"></textarea></label>
+              <button type="submit" id="submitRunBtn" class="btn pri" data-icon="play" disabled>Submit test run</button>
+            </form>
+          </section>
+          <section class="panel pad">
+            <span class="lbl">Execution history</span>
+            <div id="execHistoryList" class="run-list">
+              <span class="muted">Select a test case to view its run history.</span>
             </div>
-            <textarea id="execNotes" rows="2" placeholder="Run notes (optional)"></textarea>
-            <button type="submit" id="submitRunBtn" data-icon="play" disabled>Submit Test Run</button>
-          </form>
-          </div>
-          <div class="list">
-          <div class="card">
-            <strong>Execution History</strong>
-            <div id="execHistoryList" class="box">
-              <span class="muted">Select a test case above to view its run history.</span>
-            </div>
-          </div>
-          </div>
+          </section>
         </div>
       </section>
+
       <!-- (Kemal) History: git-graph style timeline, one lane per requirement -->
       <section class="view" id="view-history">
-        <div class="view-head">
-          <h2>History</h2>
-          <span class="fr">FR-24 · Traceability</span>
-        </div>
-        <div class="card">
-          <div class="toolbar">
-            <select id="historyProject"></select>
-            <button type="button" id="refreshHistoryBtn" data-icon="refresh">Refresh</button>
-            <span class="muted" id="historyCount"></span>
+        <div class="topbar">
+          <div class="crumbs"><span data-crumb-project>All projects</span><span>/</span><span class="here">History</span></div>
+          <div class="top-actions">
+            <select id="historyProject" class="sel" aria-label="Project"></select>
+            <button type="button" id="refreshHistoryBtn" class="btn" data-icon="refresh">Refresh</button>
           </div>
-          <div class="hist-legend" id="historyLegend"></div>
-          <div class="hist-graph" id="historyGraph"></div>
+        </div>
+        <div class="page-head">
+          <div class="h1row"><h1>Traceability</h1><span class="fr mono">FR-24 · History</span></div>
+          <p class="lead">Each line is one requirement. Its colour shows where that requirement stood after every event. Click a test run to inspect it.</p>
+        </div>
+        <section class="panel pad">
+          <!-- (Kemal) legend: line colours = status, node shapes = event type -->
+          <div class="hist-legend">
+            <div>
+              <span class="lg"><i class="line s-none"></i>No test yet</span>
+              <span class="lg"><i class="line s-wait"></i>Not run</span>
+              <span class="lg"><i class="line s-ok"></i>Verified</span>
+              <span class="lg"><i class="line s-bad"></i>Failed</span>
+            </div>
+            <div>
+              <span class="lg"><i class="nd n-new"></i>Created</span>
+              <span class="lg"><i class="nd n-tc"></i>Test case</span>
+              <span class="lg"><i class="nd n-dot bg-ok"></i>Passed</span>
+              <span class="lg"><i class="nd n-dot bg-bad"></i>Failed</span>
+            </div>
+          </div>
+          <div class="hist-tools">
+            <div class="seg-ctl" role="group" aria-label="Which requirements">
+              <button type="button" data-hist-filter="all" aria-pressed="true">All</button>
+              <button type="button" data-hist-filter="problems" aria-pressed="false">Problems only <span class="mono hist-probs" id="historyProblems"></span></button>
+            </div>
+            <button type="button" class="btn" id="historyToggleAll">Collapse all</button>
+          </div>
+          <div class="hist-scroll"><div class="hist-graph" id="historyGraph"></div></div>
+          <div class="hist-foot"><span id="historyCount"></span><span>Epics where everything is verified start collapsed.</span></div>
+        </section>
+        <div class="hist-below">
+          <!-- (Kemal) newest events first, 8 at a time -->
+          <section class="panel pad hist-log">
+            <div class="hist-log-head"><h2>Event log</h2><span class="mono" id="historyLogDate"></span></div>
+            <ul class="hist-events" id="historyLog"></ul>
+            <button type="button" class="btn hist-more" id="historyMore" hidden></button>
+          </section>
+          <div class="hist-side">
+            <!-- (Kemal) details of the clicked test run -->
+            <section class="panel pad hist-detail" id="historyDetail" aria-live="polite"></section>
+            <!-- (Kemal) three sentences made from the data -->
+            <section class="panel pad">
+              <span class="lbl">What the history says</span>
+              <div class="hist-insights" id="historyInsights"></div>
+            </section>
+          </div>
         </div>
       </section>
+
+      </div>
     </main>
   </div>
+
+  <!-- (Kemal) Global search (js/search.js): requirements, test cases, sprints, projects, epics -->
+  <dialog class="modal search-dlg" id="dlgSearch" aria-label="Search">
+    <div class="sx-input">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="searchInput" type="text" placeholder="Search requirements, test cases, sprints, projects" autocomplete="off"
+        role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" />
+      <span class="kbd">Esc</span>
+    </div>
+    <div class="sx-results" id="searchResults" role="listbox" aria-label="Search results"></div>
+  </dialog>
 
   <!-- Login box: asks for the role token (manager / analyst / qa), see js/auth.js.
        No × button on purpose: the app needs a token before it can show data. -->
   <dialog class="modal" id="dlgLogin">
     <form id="loginForm">
       <strong>Sign in</strong>
-      <p class="muted">Enter your role token (manager, analyst or QA).</p>
-      <input id="loginToken" type="password" placeholder="Token" autocomplete="off" required />
+      <!-- (Kemal) demo mode: pick a role, no token needed -->
+      <!-- (Kemal) demo mode: pick a role from the dropdown, no token needed -->
+      <div class="demo-roles hidden" id="demoRoles">
+        <span class="demo-tag">Demo mode</span>
+        <label class="field">Role
+          <select id="loginRole" aria-label="Role">
+            <option value="manager" data-icon="manager">Manager</option>
+            <option value="analyst" data-icon="analyst">Analyst</option>
+            <option value="qa" data-icon="qa">QA</option>
+          </select>
+        </label>
+        <p class="muted small" id="loginRoleHint"></p>
+      </div>
+      <!-- normal mode: each role has its own token (set on the server) -->
+      <div id="tokenLogin">
+        <p class="muted">Enter your role token (manager, analyst or QA).</p>
+        <input id="loginToken" type="password" placeholder="Token" autocomplete="off" />
+      </div>
       <p id="loginError" class="login-error"></p>
-      <button type="submit">Sign in</button>
+      <button type="submit" class="btn pri">Sign in</button>
     </form>
   </dialog>
 
   <script src="/ui/js/common.js"></script>
+  <script src="/ui/js/select.js"></script>
   <script src="/ui/js/auth.js"></script>
   <script src="/ui/js/projects.js"></script>
   <script src="/ui/js/requirements.js"></script>
   <script src="/ui/js/testCases.js"></script>
   <script src="/ui/js/execution.js"></script>
   <script src="/ui/js/sprints.js"></script>
+  <script src="/ui/js/shell.js"></script>
+  <script src="/ui/js/search.js"></script>
   <script src="/ui/js/nav.js"></script>
   <script src="/ui/js/modal.js"></script>
+  <script src="/ui/js/historyLanes.js"></script>
   <script src="/ui/js/history.js"></script>
   <script src="/ui/js/main.js"></script>
 </body>

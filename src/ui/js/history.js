@@ -1,54 +1,154 @@
-// FR-24 History view: a git-graph style timeline (like VS Code's Git Graph).
-// Newest event on top. The left line is the project; every requirement is its own
-// coloured line ("lane"). Each dot is one event; hover or click a row to see details.
+// FR-24 History (Traceability) view.
+// One row per requirement. The X axis is event order (1..N), not clock time.
+// The line colour is the requirement's status after each event; the hard part
+// (the calculation) is in historyLanes.js -> buildLanes(). This file only draws.
 
 // (Kemal)
 const historyProjectEl = document.getElementById('historyProject');
 const historyGraphEl = document.getElementById('historyGraph');
 const historyCountEl = document.getElementById('historyCount');
-const historyLegendEl = document.getElementById('historyLegend');
+const historyDetailEl = document.getElementById('historyDetail');
+const historyLogEl = document.getElementById('historyLog');
+const historyMoreEl = document.getElementById('historyMore');
+const historyInsightsEl = document.getElementById('historyInsights');
+const LOG_FIRST = 8; // event log ilk kaç olayı gösterir
+let showAllEvents = false;
 
 // (Kemal)
-// Ölçüler (piksel): satır yüksekliği, iki lane arası mesafe, soldaki boşluk
-const ROW_H = 44;
-const LANE_W = 20;
-const PAD_X = 14;
+// API'den gelen son veri, onun hesabı (buildLanes sonucu) ve seçili koşumun id'si
+let historyData = null;
+let historyModel = null;
+let selectedRunId = null;
 
 // (Kemal)
-// Requirement renkleri: sabit sırada, döngü yok. 7. requirement'tan sonrası gri.
-// Yeşil ve kırmızı burada yok, çünkü onlar sadece "passed/failed" için ayrıldı.
-const LANE_COLORS = ['#257de0', '#f47230', '#00b894', '#6a4ce2', '#ee7fac', '#f2a600'];
-const OTHER_COLOR = '#9ca3af';
-const MAIN_COLOR = '#2c3d66';
-const STATUS_COLOR = { passed: '#0aac23', failed: '#dc3c3d' };
+// Epic açık mı? { epicAdı: true/false }. Yoksa varsayılan: hepsi verified ise kapalı.
+let epicOpen = {};
+// "Problems only" açık mı? (verified olanları gizler)
+let problemsOnly = false;
+const CHEV_RIGHT = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const CHEV_DOWN = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 // (Kemal)
-const KIND_LABEL = {
-  sprint_created: 'Sprint',
-  requirement_created: 'Requirement',
-  test_case_created: 'Test case',
-  test_run: 'Test run',
-};
-
-// (Kemal)
-// Hangi satır sabitlendi (tıklandı)? null = hiçbiri
-let pinnedRow = null;
-
-// (Kemal)
-// SVG elemanı oluşturmak için küçük yardımcı (SVG'nin kendi "namespace"i gerekir)
-function svgEl(tag, attrs) {
-  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+// Küçük yardımcı: metni textContent ile koy (innerHTML değil, XSS olmasın diye)
+function textEl(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
   return el;
 }
 
 // (Kemal)
-// Kısa yardımcı: metni textContent ile koy (innerHTML değil, XSS olmasın diye)
-function textEl(tag, className, text) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  el.textContent = text;
+// Bir grid öğesi: sınıfı ve grid-column değeri
+function gridItem(tag, className, column) {
+  const el = textEl(tag, className);
+  el.style.gridColumn = column;
   return el;
+}
+
+// (Kemal)
+const CHECK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+const CROSS_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+
+// (Kemal)
+// Test run düğümü: tıklanabilir bir <button>, ekran okuyucu için aria-label
+function runNode(event) {
+  const passed = event.status === 'passed';
+  const btn = gridItem('button', `nd n-run ${passed ? 'n-pass' : 'n-fail'}`, nodeColumn(event.seq));
+  btn.type = 'button';
+  btn.dataset.run = event.id;
+  btn.setAttribute('aria-label', `Run ${event.runNo}: ${event.title}, ${passed ? 'passed' : 'failed'}`);
+  btn.innerHTML = passed ? CHECK_SVG : CROSS_SVG; // sabit SVG, kullanıcı verisi yok
+  return btn;
+}
+
+// (Kemal)
+// Bir requirement satırı: solda isim, sonra çizgi parçaları, en üstte düğümler
+function laneRow(lane) {
+  const row = textEl('div', 'hist-g hist-lane kid');
+
+  const who = textEl('div', 'hist-who');
+  const key = textEl('span', 'hist-key', reqKey(lane.id)); // reqKey: common.js (LIB-1 gibi)
+  key.appendChild(textEl('i', `bg-${lane.status}`));
+  who.appendChild(key);
+  who.appendChild(textEl('b', '', lane.title));
+  row.appendChild(who);
+
+  for (const seg of lane.segments) {
+    row.appendChild(gridItem('i', `seg s-${seg.status}`, segmentColumn(seg.from, seg.to)));
+  }
+  for (const node of lane.nodes) {
+    if (node.type === 'requirement_created') row.appendChild(gridItem('i', 'nd n-new', nodeColumn(node.seq)));
+    if (node.type === 'test_case_created') row.appendChild(gridItem('i', 'nd n-tc', nodeColumn(node.seq)));
+    if (node.type === 'test_run') row.appendChild(runNode(node.event));
+  }
+  return row;
+}
+
+// (Kemal)
+// Epic başlığındaki aç/kapa butonu
+function groupButton(group, open, subText) {
+  const btn = textEl('button', 'gbtn');
+  btn.type = 'button';
+  btn.dataset.epic = group.epic;
+  btn.setAttribute('aria-expanded', String(open));
+  btn.innerHTML = open ? CHEV_DOWN : CHEV_RIGHT; // sabit SVG
+  const text = textEl('span', 'gtext');
+  text.appendChild(textEl('b', '', group.epic));
+  if (subText) text.appendChild(textEl('span', 'gsub', subText));
+  btn.appendChild(text);
+  if (open) btn.appendChild(textEl('span', 'mono cntg', String(group.lanes.length)));
+  return btn;
+}
+
+// (Kemal)
+// Açık epic: sadece başlık satırı (altına requirement satırları gelir)
+function groupHeadRow(group) {
+  const row = textEl('div', 'hist-g hist-grp');
+  const who = textEl('div', 'hist-who');
+  who.appendChild(groupButton(group, true));
+  row.appendChild(who);
+  return row;
+}
+
+// (Kemal)
+// Kapalı epic: tek satır. Çizgi = gruptaki en kötü durum, düğüm = sadece test run'lar
+function groupClosedRow(group) {
+  const row = textEl('div', 'hist-g hist-lane');
+  const count = `${group.lanes.length} requirement${group.lanes.length === 1 ? '' : 's'}`;
+  const state = group.status === 'ok' ? 'all verified' : `${group.lanes.filter((l) => l.status !== 'ok').length} need attention`;
+  const who = textEl('div', 'hist-who');
+  who.appendChild(groupButton(group, false, `${count} · ${state}`));
+  row.appendChild(who);
+  for (const seg of group.segments) {
+    row.appendChild(gridItem('i', `seg s-${seg.status}`, segmentColumn(seg.from, seg.to)));
+  }
+  for (const node of group.runs) row.appendChild(runNode(node.event));
+  return row;
+}
+
+// (Kemal)
+// Üst satır: "Requirement" başlığı, sprint etiketleri ve sağda "now"
+function headRow(model) {
+  const row = textEl('div', 'hist-g hist-head');
+  row.appendChild(textEl('span', 'lbl', 'Requirement'));
+  for (const s of model.sprints) {
+    const flag = gridItem('span', 'flag', nodeColumn(s.seq));
+    flag.textContent = s.title;
+    row.appendChild(flag);
+  }
+  const now = gridItem('span', 'hist-now mono', `${2 * model.n} / span 2`);
+  now.textContent = 'now';
+  row.appendChild(now);
+  return row;
+}
+
+// (Kemal)
+// Sprint çizgileri: bütün satırların üstünden geçen kesik dikey çizgiler
+function sprintLines(model) {
+  const layer = textEl('div', 'hist-g hist-sprintlines');
+  layer.setAttribute('aria-hidden', 'true');
+  for (const s of model.sprints) layer.appendChild(gridItem('div', '', nodeColumn(s.seq)));
+  return layer;
 }
 
 // (Kemal)
@@ -59,288 +159,209 @@ function formatTime(iso) {
 }
 
 // (Kemal)
-// Bir olayın noktasını çiz. Şekil olayın türünü söyler, renk ise hangi requirement olduğunu.
-function drawDot(svg, event, x, y, color, rowIndex) {
-  const g = svgEl('g', { class: 'hist-dot', 'data-row': rowIndex });
-
-  if (event.type === 'sprint_created') {
-    // Baklava (eşkenar dörtgen) = sprint
-    g.appendChild(svgEl('rect', {
-      x: x - 6, y: y - 6, width: 12, height: 12, rx: 2,
-      transform: `rotate(45 ${x} ${y})`, fill: MAIN_COLOR, stroke: '#fff', 'stroke-width': 2,
-    }));
-  } else if (event.type === 'requirement_created') {
-    // İçi boş halka = requirement'ın başladığı yer (dalın başı)
-    g.appendChild(svgEl('circle', { cx: x, cy: y, r: 6, fill: '#fff', stroke: color, 'stroke-width': 3 }));
-  } else if (event.type === 'test_case_created') {
-    // Dolu nokta = bu requirement'a test case eklendi
-    g.appendChild(svgEl('circle', { cx: x, cy: y, r: 6, fill: color, stroke: '#fff', 'stroke-width': 2 }));
-  } else {
-    // Koşum: yeşil ✓ veya kırmızı ✕ (renk tek başına anlam taşımasın diye işaret de var)
-    const passed = event.status === 'passed';
-    g.appendChild(svgEl('circle', {
-      cx: x, cy: y, r: 9, fill: passed ? STATUS_COLOR.passed : STATUS_COLOR.failed,
-      stroke: '#fff', 'stroke-width': 2,
-    }));
-    const mark = svgEl('text', {
-      x, y: y + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#fff',
-    });
-    mark.textContent = passed ? '✓' : '✕';
-    g.appendChild(mark);
-  }
-  svg.appendChild(g);
+// Detay kartındaki bir satır: solda etiket, sağda değer
+function detailRow(label, value) {
+  const row = textEl('div', 'hist-row');
+  row.appendChild(textEl('span', '', label));
+  row.appendChild(textEl('span', '', value));
+  return row;
 }
 
 // (Kemal)
-// İpucu kutusunun satırları: önce en önemli bilgi (kalın), sonra ayrıntılar
-function tipLines(event) {
+// Sağdaki kart: seçili test koşumunun ayrıntıları + iki buton
+function renderRunDetail() {
+  historyDetailEl.replaceChildren();
+  const event = historyModel && historyModel.events.find((e) => e.id === selectedRunId);
+  if (!event) {
+    historyDetailEl.appendChild(textEl('span', 'lbl', 'Test run'));
+    historyDetailEl.appendChild(textEl('p', 'muted', 'No test runs yet. Run a test on the Test Runs page.'));
+    return;
+  }
+  const lane = historyModel.lanes.find((l) => l.id === event.requirementId);
+
+  const head = textEl('div', 'hist-detail-head');
+  head.appendChild(textEl('span', 'lbl', `Test run #${event.runNo}`));
+  head.insertAdjacentHTML('beforeend', statusBadge(event.status)); // common.js, sabit durum metni
+  historyDetailEl.appendChild(head);
+  historyDetailEl.appendChild(textEl('h2', '', event.title));
+  historyDetailEl.appendChild(textEl('p', 'hist-note',
+    event.run.notes || `${event.run.passedSteps} of ${event.run.totalSteps} steps passed.`));
+
+  const rows = textEl('div');
+  rows.appendChild(detailRow('Requirement', `${reqKey(event.requirementId)} ${event.requirementTitle}`));
+  rows.appendChild(detailRow('Steps', `${event.run.passedSteps}/${event.run.totalSteps} passed`));
+  rows.appendChild(detailRow('When', formatTime(event.at)));
+  rows.appendChild(detailRow('Sprint', lane && lane.sprints.length ? lane.sprints.join(', ') : 'Not in a sprint'));
+  historyDetailEl.appendChild(rows);
+
+  const actions = textEl('div', 'hist-actions');
+  const again = textEl('button', 'btn pri', 'Run again');
+  again.type = 'button';
+  again.addEventListener('click', () => goRunTest(event.testCaseId)); // requirements.js
+  const open = textEl('button', 'btn', 'Open requirement');
+  open.type = 'button';
+  open.addEventListener('click', () => {
+    location.hash = '#/requirements';
+    openReqDetail(event.requirementId); // requirements.js
+  });
+  actions.append(again, open);
+  historyDetailEl.appendChild(actions);
+}
+
+// (Kemal)
+// Event log satırının solundaki küçük işaret ve tür yazısı (grafikteki düğümlerle aynı)
+const FLAG_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
+function logIcon(event) {
+  const box = textEl('span', 'ei');
+  if (event.type === 'sprint_created') box.innerHTML = FLAG_SVG;
+  else if (event.type === 'requirement_created') box.appendChild(textEl('i', 'nd n-new'));
+  else if (event.type === 'test_case_created') box.appendChild(textEl('i', 'nd n-tc'));
+  else box.appendChild(textEl('i', `nd n-dot ${event.status === 'passed' ? 'bg-ok' : 'bg-bad'}`));
+  return box;
+}
+function logKind(event) {
+  if (event.type === 'test_run') return event.status === 'passed' ? 'Run passed' : 'Run failed';
+  return { sprint_created: 'Sprint', requirement_created: 'Requirement', test_case_created: 'Test case' }[event.type];
+}
+
+// (Kemal)
+// Altta event log: en yeni olay en üstte, önce 8 tane, butonla hepsi
+function renderEventLog() {
+  const newestFirst = [...historyModel.events].reverse();
+  const shown = showAllEvents ? newestFirst : newestFirst.slice(0, LOG_FIRST);
+  historyLogEl.replaceChildren();
+  for (const event of shown) {
+    const li = textEl('li', 'ev');
+    li.appendChild(logIcon(event));
+    li.appendChild(textEl('span', `ev-kind ${event.type === 'test_run' ? `ev-${event.status}` : ''}`, logKind(event)));
+    li.appendChild(textEl('span', 'ev-title', event.type === 'sprint_created' ? `${event.title} created` : event.title));
+    li.appendChild(textEl('span', 'mono idt', event.requirementId ? reqKey(event.requirementId) : '—'));
+    li.appendChild(textEl('span', 'mono ev-time', new Date(event.at).toLocaleTimeString('en-GB')));
+    historyLogEl.appendChild(li);
+  }
+  document.getElementById('historyLogDate').textContent = newestFirst.length
+    ? new Date(newestFirst[0].at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    : '';
+  const hidden = newestFirst.length - shown.length;
+  historyMoreEl.hidden = newestFirst.length <= LOG_FIRST;
+  historyMoreEl.textContent = hidden > 0 ? `Show ${hidden} earlier event${hidden === 1 ? '' : 's'}` : 'Show fewer';
+}
+
+// (Kemal)
+// "A, B ve C" gibi okunur bir liste
+function joinKeys(keys) {
+  return keys.length <= 1 ? keys.join('') : `${keys.slice(0, -1).join(', ')} and ${keys[keys.length - 1]}`;
+}
+
+// (Kemal)
+// "What the history says": historyInsights() listelerinden üç cümle
+function renderInsights() {
+  const { recovered, lastFailed, neverRun } = historyInsights(historyModel);
   const lines = [];
-  if (event.type === 'sprint_created') {
-    lines.push(['Sprint', event.title]);
-    lines.push(['State', event.sprint.state]);
-    if (event.sprint.startDate || event.sprint.endDate) {
-      lines.push(['Dates', `${event.sprint.startDate || '?'} → ${event.sprint.endDate || '?'}`]);
-    }
-  } else if (event.type === 'requirement_created') {
-    lines.push(['Epic', event.requirement.epicTitle]);
-    lines.push(['Priority', event.requirement.priority]);
-    const inSprints = event.requirement.sprints;
-    lines.push(['Sprint', inSprints.length ? inSprints.join(', ') : 'not in a sprint']);
-  } else if (event.type === 'test_case_created') {
-    lines.push(['Requirement', event.requirementTitle]);
-    lines.push(['Steps', String(event.testCase.stepCount)]);
+
+  if (recovered.length === 1) {
+    const r = recovered[0];
+    lines.push(['ok', `${reqKey(r.lane.id)} recovered.`, ` It failed at run ${r.failedRun} and passed again at run ${r.passedRun}.`]);
+  } else if (recovered.length > 1) {
+    lines.push(['ok', `${recovered.length} requirements recovered.`, ` ${joinKeys(recovered.map((r) => reqKey(r.lane.id)))} failed once and are verified now.`]);
   } else {
-    lines.push(['Test case', event.title]);
-    lines.push(['Requirement', event.requirementTitle]);
-    if (event.run.notes) lines.push(['Notes', event.run.notes]);
+    lines.push(['ok', 'Nothing failed and then recovered.', '']);
   }
-  lines.push(['Time', formatTime(event.at)]);
-  return lines;
+
+  if (lastFailed.length) {
+    const keys = joinKeys(lastFailed.map((l) => reqKey(l.id)));
+    lines.push(['bad', `${lastFailed.length} requirement${lastFailed.length === 1 ? '' : 's'} failed ${lastFailed.length === 1 ? 'its' : 'their'} latest run.`, ` ${keys} ${lastFailed.length === 1 ? 'needs' : 'need'} a fix.`]);
+  } else {
+    const anyRun = historyModel.events.some((e) => e.type === 'test_run');
+    lines.push(['bad', anyRun ? 'No latest run is failing.' : 'No test runs yet.', '']);
+  }
+
+  if (neverRun.length) {
+    const keys = joinKeys([...new Set(neverRun.map((x) => reqKey(x.lane.id)))]);
+    lines.push(['wait', `${neverRun.length} test${neverRun.length === 1 ? ' has' : 's have'} never run.`, ` ${keys} ${neverRun.length === 1 ? 'is' : 'are'} still waiting.`]);
+  } else {
+    const anyTest = historyModel.events.some((e) => e.type === 'test_case_created');
+    lines.push(['wait', anyTest ? 'Every test has run at least once.' : 'No test cases yet.', '']);
+  }
+
+  historyInsightsEl.replaceChildren();
+  for (const [status, bold, rest] of lines) {
+    const row = textEl('div', 'hist-says');
+    row.appendChild(textEl('i', `bg-${status}`));
+    const text = textEl('span');
+    text.appendChild(textEl('b', '', bold));
+    text.appendChild(document.createTextNode(rest));
+    row.appendChild(text);
+    historyInsightsEl.appendChild(row);
+  }
 }
 
 // (Kemal)
-function tipHeadline(event) {
-  if (event.type === 'test_run') {
-    const word = event.status === 'passed' ? 'Passed' : 'Failed';
-    return `${word} · ${event.run.passedSteps}/${event.run.totalSteps} steps passed`;
-  }
-  if (event.type === 'sprint_created') return 'Sprint created';
-  return event.title;
+// Bir koşumu seç: halkayı o düğüme taşı ve kartı güncelle
+function selectRun(runId) {
+  selectedRunId = runId;
+  historyGraphEl.querySelectorAll('.n-run').forEach((btn) => {
+    btn.classList.toggle('is-selected', btn.dataset.run === runId);
+  });
+  renderRunDetail();
 }
 
 // (Kemal)
-// İpucunu göster: olayın noktasının hemen altına (yer yoksa üstüne) koy
-function showTip(state, rowIndex) {
-  const { events, laneOf, colorOf, tip } = state;
-  const event = events[rowIndex];
-  tip.replaceChildren();
-  tip.appendChild(textEl('div', 'hist-tip-kind', KIND_LABEL[event.type]));
-  tip.appendChild(textEl('strong', 'hist-tip-head', tipHeadline(event)));
-
-  for (const [label, value] of tipLines(event)) {
-    const row = document.createElement('div');
-    row.className = 'hist-tip-row';
-    if (label === 'Requirement' && event.requirementId) {
-      // Kısa renkli çizgi: bu requirement'ın lane rengi
-      const key = document.createElement('span');
-      key.className = 'hist-key';
-      key.style.borderColor = colorOf(event.requirementId);
-      row.appendChild(key);
-    }
-    row.appendChild(textEl('span', 'muted', `${label}: `));
-    row.appendChild(textEl('span', '', value));
-    tip.appendChild(row);
-  }
-  if (pinnedRow === rowIndex) {
-    tip.appendChild(textEl('div', 'hist-tip-foot', 'Pinned · click again or press Esc to close'));
-  }
-
-  const lane = event.requirementId ? laneOf.get(event.requirementId) : 0;
-  const x = PAD_X + lane * LANE_W;
-  const rowTop = rowIndex * ROW_H;
-  tip.style.left = `${x + 16}px`;
-  tip.classList.add('show');
-  // Aşağıda yer yoksa kutuyu satırın üstüne al
-  const below = rowTop + ROW_H;
-  const fitsBelow = below + tip.offsetHeight <= historyGraphEl.scrollHeight;
-  tip.style.top = `${fitsBelow ? below : rowTop - tip.offsetHeight}px`;
-
-  // Satırı ve noktayı vurgula
-  historyGraphEl.querySelectorAll('.hot').forEach((el) => el.classList.remove('hot'));
-  historyGraphEl.querySelectorAll(`[data-row="${rowIndex}"]`).forEach((el) => el.classList.add('hot'));
-}
-
-// (Kemal)
-function hideTip(state) {
-  state.tip.classList.remove('show');
-  historyGraphEl.querySelectorAll('.hot').forEach((el) => el.classList.remove('hot'));
-}
-
-// (Kemal)
-// Grafiği çiz: önce çizgiler, sonra noktalar, sonra her olay için bir satır
+// Grafiği çiz. Sütun sayısını CSS değişkeni olarak veriyoruz: 2 yarım sütun x N olay
 function renderHistory(data) {
-  const { lanes, events } = data;
-  pinnedRow = null;
+  const model = buildLanes(data.events);
+  historyData = data;
+  historyModel = model;
   historyGraphEl.replaceChildren();
-  historyCountEl.textContent = `${events.length} events · ${lanes.length} requirements`;
+  const epicCount = new Set(model.lanes.map((l) => l.epicTitle)).size;
+  historyCountEl.textContent = `${model.n} events · ${model.lanes.length} requirement${model.lanes.length === 1 ? '' : 's'} in ${epicCount} epic${epicCount === 1 ? '' : 's'}`;
 
-  if (events.length === 0) {
+  if (model.n === 0) {
     historyGraphEl.appendChild(textEl('p', 'muted', 'No events yet. Add a requirement, a test case or a sprint.'));
+    renderRunDetail();
+    renderEventLog();
+    renderInsights();
     return;
   }
 
-  // Her requirement'a bir lane (1, 2, 3 ...). 0 numaralı lane projenin kendisi.
-  const laneOf = new Map(lanes.map((lane, i) => [lane.id, i + 1]));
-  const colorOf = (reqId) => {
-    const lane = laneOf.get(reqId);
-    return lane && lane <= LANE_COLORS.length ? LANE_COLORS[lane - 1] : OTHER_COLOR;
-  };
-  const xOf = (lane) => PAD_X + lane * LANE_W;
-  const yOf = (row) => row * ROW_H + ROW_H / 2;
+  historyGraphEl.style.setProperty('--hist-cols', 2 * model.n);
+  historyGraphEl.style.setProperty('--hist-n', model.n);
+  historyGraphEl.appendChild(headRow(model));
 
-  const graphW = PAD_X * 2 + lanes.length * LANE_W;
-  const height = events.length * ROW_H;
-  const svg = svgEl('svg', { class: 'hist-svg', width: graphW, height, 'aria-hidden': 'true' });
-
-  // 1) Proje çizgisi: en baştan en sona
-  svg.appendChild(svgEl('line', {
-    x1: xOf(0), y1: 0, x2: xOf(0), y2: height, stroke: MAIN_COLOR, 'stroke-width': 2,
-  }));
-
-  // 2) Her requirement'ın çizgisi: oluşturulduğu satırdan en son olayına kadar,
-  //    altta proje çizgisinden kıvrılarak çıkar (git'teki dal gibi)
-  for (const lane of lanes) {
-    const rows = events
-      .map((e, i) => (e.requirementId === lane.id ? i : -1))
-      .filter((i) => i >= 0);
-    if (rows.length === 0) continue;
-    const x = xOf(laneOf.get(lane.id));
-    const top = yOf(Math.min(...rows));
-    const bottom = yOf(Math.max(...rows));
-    const color = colorOf(lane.id);
-    const forkY = Math.min(bottom + ROW_H / 2, height);
-    const mid = (bottom + forkY) / 2;
-    svg.appendChild(svgEl('path', {
-      d: `M ${xOf(0)} ${forkY} C ${xOf(0)} ${mid}, ${x} ${mid}, ${x} ${bottom}`,
-      fill: 'none', stroke: color, 'stroke-width': 2,
-    }));
-    if (top < bottom) {
-      svg.appendChild(svgEl('line', { x1: x, y1: top, x2: x, y2: bottom, stroke: color, 'stroke-width': 2 }));
+  // Problems only: verified olanları gizle; boş kalan epic'i de gizle
+  const problems = model.lanes.filter((l) => l.status !== 'ok');
+  document.getElementById('historyProblems').textContent = problems.length;
+  for (const group of groupByEpic(problemsOnly ? problems : model.lanes)) {
+    const open = epicOpen[group.epic] ?? group.status !== 'ok';
+    if (open) {
+      historyGraphEl.appendChild(groupHeadRow(group));
+      for (const lane of group.lanes) historyGraphEl.appendChild(laneRow(lane));
+    } else {
+      historyGraphEl.appendChild(groupClosedRow(group));
     }
   }
+  historyGraphEl.appendChild(sprintLines(model));
+  updateToggleAllLabel();
+  renderEventLog();
+  renderInsights();
 
-  // 3) Noktalar (çizgilerin üstünde kalsın diye en son)
-  events.forEach((event, i) => {
-    const lane = event.requirementId ? laneOf.get(event.requirementId) : 0;
-    drawDot(svg, event, xOf(lane), yOf(i), colorOf(event.requirementId), i);
-  });
-
-  // 4) Satırlar: olayın yazıyla anlatımı. Tüm satır fareyle/klavyeyle seçilebilir
-  //    (sadece küçük noktaya nişan almak zor olmasın diye).
-  const rowsEl = document.createElement('div');
-  rowsEl.className = 'hist-rows';
-  events.forEach((event, i) => {
-    const row = document.createElement('div');
-    row.className = 'hist-row';
-    row.dataset.row = i;
-    row.tabIndex = 0;
-    row.style.paddingLeft = `${graphW + 8}px`;
-    row.style.height = `${ROW_H}px`;
-
-    row.appendChild(textEl('span', 'hist-kind', KIND_LABEL[event.type]));
-    if (event.type === 'test_run') {
-      row.appendChild(textEl('span', `badge status-${event.status}`, STATUS_LABEL[event.status] || event.status));
-    }
-    row.appendChild(textEl('span', 'hist-title', event.title));
-
-    // Hangi requirement'a ait? Renkli nokta + adı (renk tek başına kalmasın)
-    if (event.requirementId && event.type !== 'requirement_created') {
-      const chip = document.createElement('span');
-      chip.className = 'hist-chip';
-      const dot = document.createElement('i');
-      dot.style.background = colorOf(event.requirementId);
-      chip.appendChild(dot);
-      chip.appendChild(document.createTextNode(event.requirementTitle || ''));
-      row.appendChild(chip);
-    } else if (event.type === 'requirement_created') {
-      row.appendChild(textEl('span', 'hist-chip muted', `epic: ${event.requirement.epicTitle}`));
-    }
-    row.appendChild(textEl('span', 'hist-time', formatTime(event.at)));
-    rowsEl.appendChild(row);
-  });
-
-  const tip = document.createElement('div');
-  tip.className = 'hist-tip';
-  tip.setAttribute('role', 'tooltip');
-
-  historyGraphEl.appendChild(rowsEl);
-  historyGraphEl.appendChild(svg);
-  historyGraphEl.appendChild(tip);
-
-  const state = { events, laneOf, colorOf, tip };
-  const rowIndexOf = (target) => {
-    const row = target.closest('.hist-row');
-    return row ? Number(row.dataset.row) : null;
-  };
-
-  // Fare üstüne gelince göster (bir satır sabitlenmişse onu bozma)
-  rowsEl.addEventListener('mouseover', (e) => {
-    const i = rowIndexOf(e.target);
-    if (i !== null && pinnedRow === null) showTip(state, i);
-  });
-  rowsEl.addEventListener('mouseleave', () => {
-    if (pinnedRow === null) hideTip(state);
-  });
-  // Klavye ile gezerken de aynı bilgi görünsün
-  rowsEl.addEventListener('focusin', (e) => {
-    const i = rowIndexOf(e.target);
-    if (i !== null && pinnedRow === null) showTip(state, i);
-  });
-  // Tıklayınca sabitle, tekrar tıklayınca kaldır
-  const togglePin = (i) => {
-    pinnedRow = pinnedRow === i ? null : i;
-    showTip(state, i);
-  };
-  rowsEl.addEventListener('click', (e) => {
-    const i = rowIndexOf(e.target);
-    if (i !== null) togglePin(i);
-  });
-  rowsEl.addEventListener('keydown', (e) => {
-    const i = rowIndexOf(e.target);
-    if (i === null) return;
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      togglePin(i);
-    } else if (e.key === 'Escape') {
-      pinnedRow = null;
-      hideTip(state);
-    }
-  });
+  // Seçili koşum bu projede yoksa en son koşumu seç
+  const runs = model.events.filter((e) => e.type === 'test_run');
+  const keep = runs.some((e) => e.id === selectedRunId);
+  selectRun(keep ? selectedRunId : (runs.length ? runs[runs.length - 1].id : null));
 }
 
 // (Kemal)
-// Lejant: her şeklin ne anlama geldiği (bir kez çizilir)
-function renderHistoryLegend() {
-  const items = [
-    ['requirement_created', 'Requirement created'],
-    ['test_case_created', 'Test case added'],
-    ['passed', 'Test run passed'],
-    ['failed', 'Test run failed'],
-    ['sprint_created', 'Sprint created'],
-  ];
-  historyLegendEl.replaceChildren();
-  for (const [type, label] of items) {
-    const item = document.createElement('span');
-    const svg = svgEl('svg', { width: 22, height: 22, 'aria-hidden': 'true' });
-    const fake = type === 'passed' || type === 'failed'
-      ? { type: 'test_run', status: type }
-      : { type };
-    drawDot(svg, fake, 11, 11, '#6b7280', -1);
-    item.appendChild(svg);
-    item.appendChild(document.createTextNode(label));
-    historyLegendEl.appendChild(item);
-  }
-  historyLegendEl.appendChild(textEl('span', 'muted', 'Each coloured line is one requirement'));
+// "Collapse all / Expand all" butonunun yazısı: açık epic varsa "Collapse all"
+function updateToggleAllLabel() {
+  const anyOpen = historyGraphEl.querySelector('.gbtn[aria-expanded="true"]');
+  document.getElementById('historyToggleAll').textContent = anyOpen ? 'Collapse all' : 'Expand all';
+}
+
+// (Kemal)
+// Seçimler değişince sadece yeniden çiz (veriyi tekrar çekmeye gerek yok)
+function redrawHistory() {
+  if (historyData) renderHistory(historyData);
 }
 
 // (Kemal)
@@ -350,7 +371,8 @@ async function loadHistory() {
   if (!projRes.ok) return;
   const projectList = await projRes.json();
 
-  const prev = historyProjectEl.value;
+  // (Kemal) v2: start on the project chosen in the sidebar
+  const prev = historyProjectEl.value || currentProjectId;
   historyProjectEl.replaceChildren();
   for (const p of projectList) {
     const option = document.createElement('option');
@@ -380,16 +402,47 @@ function loadHistoryIfVisible() {
 }
 
 // (Kemal)
-historyProjectEl.addEventListener('change', loadHistory);
-document.getElementById('refreshHistoryBtn').addEventListener('click', loadHistory);
-window.addEventListener('hashchange', loadHistoryIfVisible);
-document.addEventListener('click', (e) => {
-  // Grafiğin dışına tıklanınca sabitlenmiş ipucunu kapat
-  if (pinnedRow !== null && !historyGraphEl.contains(e.target)) {
-    pinnedRow = null;
-    historyGraphEl.querySelector('.hist-tip')?.classList.remove('show');
-    historyGraphEl.querySelectorAll('.hot').forEach((el) => el.classList.remove('hot'));
+historyProjectEl.addEventListener('change', () => {
+  epicOpen = {}; // başka projenin epic'leri, varsayılana dön
+  loadHistory();
+});
+// Tek dinleyici: grafikte bir test run düğümüne veya epic başlığına tıklanınca
+historyGraphEl.addEventListener('click', (e) => {
+  const run = e.target.closest('.n-run');
+  if (run) selectRun(run.dataset.run);
+  const group = e.target.closest('.gbtn');
+  if (group) {
+    epicOpen[group.dataset.epic] = group.getAttribute('aria-expanded') !== 'true';
+    redrawHistory();
   }
 });
-renderHistoryLegend();
-loadHistoryIfVisible();
+// All / Problems only
+document.querySelectorAll('[data-hist-filter]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    problemsOnly = btn.dataset.histFilter === 'problems';
+    document.querySelectorAll('[data-hist-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    redrawHistory();
+  });
+});
+// Event log: hepsini göster / ilk 8'e dön
+historyMoreEl.addEventListener('click', () => {
+  showAllEvents = !showAllEvents;
+  renderEventLog();
+});
+// Hepsini aç / hepsini kapat
+document.getElementById('historyToggleAll').addEventListener('click', () => {
+  const openAll = !historyGraphEl.querySelector('.gbtn[aria-expanded="true"]');
+  historyGraphEl.querySelectorAll('.gbtn').forEach((b) => { epicOpen[b.dataset.epic] = openAll; });
+  redrawHistory();
+});
+document.getElementById('refreshHistoryBtn').addEventListener('click', loadHistory);
+window.addEventListener('hashchange', loadHistoryIfVisible);
+
+// (Kemal)
+// Sayfa açılırken: önce projects.js'deki load() bitsin (LIB-1 gibi kısa id'ler orada hesaplanıyor),
+// sonra History'yi çiz. sprints.js'deki loadBoard sarmalama ile aynı yöntem.
+const loadBeforeHistory = load;
+load = async function () {
+  await loadBeforeHistory();
+  loadHistoryIfVisible();
+};

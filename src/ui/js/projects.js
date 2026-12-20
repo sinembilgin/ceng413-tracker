@@ -11,16 +11,33 @@ async function load() {
   projectsEl.innerHTML = '';
   allEpics = [];
 
+  allProjects = projects;
+  const epicsOf = {};
   for (const p of projects) {
     const epicsRes = await fetch(`/api/projects/${encodeURIComponent(p.id)}/epics`);
     const epics = await epicsRes.json();
-    epics.forEach((e) => allEpics.push({ id: e.id, title: e.title, projectName: p.name }));
+    epicsOf[p.id] = epics;
+    epics.forEach((e) => allEpics.push({ id: e.id, title: e.title, priority: e.priority, projectId: p.id, projectName: p.name }));
+  }
+  // (Kemal) requirement ids ("LIB-1") and counts per project
+  await refreshKeys();
+  renderProjectSwitch(); // js/shell.js
 
+  if (projects.length === 0) {
+    projectsEl.innerHTML = '<div class="panel pad"><p class="muted">No projects yet. Add one with “New project”.</p></div>';
+  }
+
+  for (const p of projects) {
+    const epics = epicsOf[p.id];
+    const reqs = ALL_REQS.filter((r) => r.projectId === p.id);
+    const verified = reqs.filter((r) => r.status === 'verified').length;
     const card = document.createElement('div');
-    card.className = 'card';
+    card.className = `card proj-card ${p.id === currentProjectId ? 'is-current' : ''}`;
+    card.dataset.projectId = p.id;
     card.innerHTML = `
       <!-- (Kemal) name on the left, Rename / Archive in the top-right corner of the card -->
       <div class="card-head">
+        <span class="proj-avatar" aria-hidden="true">${escapeHtml(p.name.charAt(0).toUpperCase())}</span>
         <strong>${escapeHtml(p.name)}</strong>
         <!-- icon-only buttons; title = tooltip on hover, aria-label = name for screen readers -->
         <button class="icon-btn" data-rename="${escapeHtml(p.id)}" data-name="${escapeHtml(p.name)}"
@@ -29,25 +46,35 @@ async function load() {
           title="Archive project" aria-label="Archive project">${icon('archive')}</button>
       </div>
       ${p.description ? `<p class="muted">${escapeHtml(p.description)}</p>` : ''}
+      <div class="proj-stats"><span><b>${epics.length}</b> epics</span><span><b>${reqs.length}</b> requirements</span><span><b>${verified}</b> verified</span></div>
       <ul class="epics">
-        ${epics.map((e) => `<li>${escapeHtml(e.title)} <em>(${escapeHtml(e.priority)})</em></li>`).join('')}
+        ${epics.map((e) => `<li><span>${escapeHtml(e.title)}</span>${priorityTag(e.priority)}</li>`).join('')}
       </ul>
       <!-- (Kemal) form stays hidden until "+ Add epic" is clicked -->
       <details class="add-inline">
-        <summary>+ Add epic</summary>
+        <summary>${icon('plus')}Add epic</summary>
         <form class="epics" data-epic-form="${escapeHtml(p.id)}">
           <input name="title" placeholder="New epic title" required />
-          <select name="priority">
-            <option value="medium">medium</option>
-            <option value="high">high</option>
-            <option value="low">low</option>
+          <select name="priority" aria-label="Priority">
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="low">Low</option>
           </select>
-          <button type="submit">Add Epic</button>
+          <button type="submit">Add epic</button>
         </form>
       </details>
+      <!-- (Kemal) v2: focus the whole app on this project and open its board -->
+      <button type="button" class="btn" data-open-project="${escapeHtml(p.id)}">${icon('board')}Open board</button>
     `;
     projectsEl.appendChild(card);
   }
+
+  projectsEl.querySelectorAll('[data-open-project]').forEach((btn) => {
+    btn.onclick = async () => {
+      location.hash = '#/board';
+      await selectProject(btn.dataset.openProject);
+    };
+  });
 
   projectsEl.querySelectorAll('[data-archive]').forEach((btn) => {
     btn.onclick = async () => {
