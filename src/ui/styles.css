@@ -102,9 +102,9 @@ p { margin: 0; }
 
 /* Sidebar */
 .side { position: sticky; top: 0; height: 100vh; flex: 0 0 248px; overflow-y: auto; padding: 16px 12px; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
-.brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px; }
+.brand { display: flex; align-items: center; gap: 8px; padding: 4px 2px 4px 6px; }
 .logo { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; }
-.brand-name { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.brand-name { min-width: 0; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand .theme-btn { margin-left: auto; }
 .theme-btn { width: 28px; height: 28px; flex: none; border: 1px solid var(--border-2); border-radius: 7px; background: transparent; color: var(--soft); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .theme-btn:hover { color: var(--text); background: var(--hover); }
