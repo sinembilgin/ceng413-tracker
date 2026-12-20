@@ -332,12 +332,27 @@
           </div>
         </div>
         <div class="page-head">
-          <div class="h1row"><h1>History</h1><span class="fr mono">FR-24 · Traceability</span></div>
-          <p class="lead">Newest first. Hover or click a row for details. <span id="historyCount"></span></p>
+          <div class="h1row"><h1>Traceability</h1><span class="fr mono">FR-24 · History</span></div>
+          <p class="lead">Each line is one requirement. Its colour shows where that requirement stood after every event. Click a test run to inspect it.</p>
         </div>
         <section class="panel pad">
-          <div class="hist-legend" id="historyLegend"></div>
-          <div class="hist-graph" id="historyGraph"></div>
+          <!-- (Kemal) legend: line colours = status, node shapes = event type -->
+          <div class="hist-legend">
+            <div>
+              <span class="lg"><i class="line s-none"></i>No test yet</span>
+              <span class="lg"><i class="line s-wait"></i>Not run</span>
+              <span class="lg"><i class="line s-ok"></i>Verified</span>
+              <span class="lg"><i class="line s-bad"></i>Failed</span>
+            </div>
+            <div>
+              <span class="lg"><i class="nd n-new"></i>Created</span>
+              <span class="lg"><i class="nd n-tc"></i>Test case</span>
+              <span class="lg"><i class="nd n-dot bg-ok"></i>Passed</span>
+              <span class="lg"><i class="nd n-dot bg-bad"></i>Failed</span>
+            </div>
+          </div>
+          <div class="hist-scroll"><div class="hist-graph" id="historyGraph"></div></div>
+          <div class="hist-foot"><span id="historyCount"></span></div>
         </section>
       </section>
 
@@ -390,6 +405,7 @@
   <script src="/ui/js/search.js"></script>
   <script src="/ui/js/nav.js"></script>
   <script src="/ui/js/modal.js"></script>
+  <script src="/ui/js/historyLanes.js"></script>
   <script src="/ui/js/history.js"></script>
   <script src="/ui/js/main.js"></script>
 </body>

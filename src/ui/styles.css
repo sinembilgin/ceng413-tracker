@@ -28,6 +28,9 @@
   --soft: #A1A7B3;
   --muted: #858C99;
   --accent: #C8F169;    /* the one accent colour */
+  /* History line colours (status of a requirement after each event) */
+  --hist-none: #3A404C; --hist-wait: #B98B1E; --hist-ok: #2DD4BF; --hist-bad: #FF7A7A;
+  --hist-ok-ink: #08201C; --hist-bad-ink: #2A0B0B;
   --accent-hi: #D7FA85;
   --teal: #2DD4BF;      /* verified / passed */
   --red: #FF7A7A;       /* failed */
@@ -61,6 +64,8 @@
 
 /* Light theme: same names, light values (toggle in the sidebar, js/theme.js) */
 [data-theme="light"] {
+  --hist-none: #C4C9D2; --hist-wait: #D99A0B; --hist-ok: #14B8A6; --hist-bad: #E5484D;
+  --hist-ok-ink: #FFFFFF; --hist-bad-ink: #FFFFFF;
   --bg: #F5F6F8; --side: #FFFFFF; --sunk: #F3F4F7; --panel: #FFFFFF; --card: #FFFFFF; --hover: #EDEFF3;
   --line: #EAECF0; --border: #E2E5EA; --border-2: #D8DCE3; --border-3: #CDD2DA; --border-hi: #B9C0CB;
   --text: #14171D; --text-2: #2F3542; --soft: #4B5361; --muted: #6B7280; --faint: #9CA3AF;
@@ -461,29 +466,51 @@ ul.item-list li .grow { flex: 1 1 auto; min-width: 0; }
 .run-list { display: flex; flex-direction: column; gap: 10px; }
 .run-list .test-step { background: var(--sunk); }
 
-/* History graph (js/history.js): HTML rows are the hover/click targets,
-   the SVG on top only draws the lines and dots */
-.hist-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--soft); }
-.hist-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-.hist-graph { position: relative; }
+/* History / Traceability (js/history.js + js/historyLanes.js).
+   Every requirement is one grid row. Columns: 210px name, then 2 half columns per event,
+   so a line can start exactly at the middle of a node. All items of a row sit in grid-row 1. */
+.hist-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 18px; }
+.hist-legend > div { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.lg { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--soft); }
+.lg i { display: inline-block; }
+.lg .line { width: 22px; }
+.hist-scroll { overflow-x: auto; border-top: 1px solid var(--line); padding-top: 12px; }
+.hist-graph { position: relative; min-width: calc(210px + var(--hist-n, 1) * 28px); }
 .hist-graph.loading { opacity: 0.5; }
-.hist-svg { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
-.hist-row { display: flex; align-items: center; gap: 10px; padding-right: 10px; border-bottom: 1px solid var(--line); white-space: nowrap; cursor: pointer; border-radius: 6px; }
-.hist-row:hover, .hist-row.hot { background: var(--row-hover); }
-.hist-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.hist-kind { flex: none; width: 6.5rem; color: var(--muted); font-size: 12px; }
-.hist-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-.hist-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
-.hist-chip i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
-.hist-time { flex: none; margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: 11.5px; }
-.hist-dot { transform-box: fill-box; transform-origin: center; transition: transform 0.12s; }
-.hist-dot.hot { transform: scale(1.35); } /* hovered or pinned dot grows a little */
-.hist-tip { position: absolute; z-index: 5; display: none; min-width: 15rem; max-width: 24rem; padding: 10px 12px; background: var(--card); border: 1px solid var(--border-2); border-radius: 10px; box-shadow: 0 12px 32px var(--shadow-c); font-size: 13px; pointer-events: none; }
-.hist-tip.show { display: block; }
-.hist-tip-kind, .hist-tip-foot { color: var(--muted); font-size: 11.5px; }
-.hist-tip-head { display: block; margin: 2px 0 6px; }
-.hist-key { display: inline-block; width: 12px; margin-right: 6px; border-top: 3px solid; vertical-align: middle; }
-.hist-tip-foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border-2); }
+.hist-g { display: grid; grid-template-columns: 210px repeat(var(--hist-cols, 2), minmax(0, 1fr)); }
+.hist-g > * { grid-row: 1; }
+.hist-head { height: 34px; align-items: end; padding-bottom: 8px; }
+.hist-lane { height: 58px; align-items: center; border-top: 1px solid var(--line); }
+.hist-lane:hover { background: var(--row-hover); }
+.hist-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-right: 14px; }
+.hist-who b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist-key { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.hist-key i { width: 6px; height: 6px; border-radius: 50%; }
+/* line pieces: the colour is the requirement's status after that event */
+.seg { height: 0; align-self: center; }
+.s-none { border-top: 2px dashed var(--hist-none); }
+.s-wait { border-top: 2px solid var(--hist-wait); }
+.s-ok { border-top: 2px solid var(--hist-ok); }
+.s-bad { border-top: 2px solid var(--hist-bad); }
+.bg-none { background: var(--hist-none); } .bg-wait { background: var(--hist-wait); }
+.bg-ok { background: var(--hist-ok); } .bg-bad { background: var(--hist-bad); }
+/* nodes: ring = requirement created, small dot = test case, round button = test run */
+.nd { justify-self: center; align-self: center; box-sizing: border-box; border-radius: 50%; padding: 0; z-index: 1; }
+.n-new { width: 14px; height: 14px; border: 2px solid var(--text); background: var(--panel); }
+.n-tc { width: 8px; height: 8px; background: var(--soft); }
+.n-run { width: 22px; height: 22px; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.12s; }
+.n-run:hover { transform: scale(1.15); }
+.n-run:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.n-pass { background: var(--hist-ok); color: var(--hist-ok-ink); }
+.n-fail { background: var(--hist-bad); color: var(--hist-bad-ink); }
+.n-dot { width: 12px; height: 12px; }
+/* sprint: a label on top and a dashed line through every lane */
+.flag { justify-self: center; align-self: end; white-space: nowrap; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: var(--chip); color: var(--text-2); border: 1px solid var(--border-2); }
+.hist-now { justify-self: end; font-size: 11px; color: var(--muted); }
+.hist-sprintlines { position: absolute; top: 42px; right: 0; bottom: 0; left: 0; pointer-events: none; }
+.hist-sprintlines div { display: flex; justify-content: center; }
+.hist-sprintlines div::after { content: ""; border-left: 1px dashed var(--border-hi); }
+.hist-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 
 /* ---------- 6. Small screens ---------- */
 @media (max-width: 900px) {
@@ -497,7 +524,6 @@ ul.item-list li .grow { flex: 1 1 auto; min-width: 0; }
   .big b { font-size: 48px; }
 }
 @media (max-width: 600px) {
-  .hist-chip, .hist-kind, .hist-time, .hist-row .badge { display: none; }
   .wide-cards, .grid-cards { grid-template-columns: 1fr; }
   .showing { margin-left: 0; width: 100%; }
 }

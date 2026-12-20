@@ -19,6 +19,8 @@ function toIso(value) {
 
 // (Kemal)
 // Girdi: düz listeler. Çıktı: lane'ler (requirement'lar, eskiden yeniye) + olaylar (yeniden eskiye)
+// (v2) Her olayın bir id'si var ("tür:kayıt id"); test olaylarında testCaseId da var.
+// History grafiği bunlarla "her testin son koşusu"nu bulur ve eşit zamanlı olayları sıralar.
 function buildHistory({ requirements, testCases, runs, sprints, sprintNamesByRequirement }) {
   const reqById = new Map(requirements.map((r) => [r.id, r]));
   const testCaseById = new Map(testCases.map((t) => [t.id, t]));
@@ -27,6 +29,7 @@ function buildHistory({ requirements, testCases, runs, sprints, sprintNamesByReq
   for (const s of sprints) {
     events.push({
       type: 'sprint_created',
+      id: `sprint:${s.id}`,
       at: toIso(s.createdAt),
       requirementId: null,
       title: s.name,
@@ -37,6 +40,7 @@ function buildHistory({ requirements, testCases, runs, sprints, sprintNamesByReq
   for (const r of requirements) {
     events.push({
       type: 'requirement_created',
+      id: `requirement:${r.id}`,
       at: toIso(r.createdAt),
       requirementId: r.id,
       title: r.title,
@@ -51,8 +55,10 @@ function buildHistory({ requirements, testCases, runs, sprints, sprintNamesByReq
   for (const t of testCases) {
     events.push({
       type: 'test_case_created',
+      id: `test_case:${t.id}`,
       at: toIso(t.createdAt),
       requirementId: t.requirementId,
+      testCaseId: t.id,
       title: t.title,
       testCase: { stepCount: t.stepCount },
     });
@@ -64,8 +70,10 @@ function buildHistory({ requirements, testCases, runs, sprints, sprintNamesByReq
     const steps = Array.isArray(run.stepResults) ? run.stepResults : [];
     events.push({
       type: 'test_run',
+      id: `test_run:${run.id}`,
       at: toIso(run.executedAt),
       requirementId: testCase.requirementId,
+      testCaseId: testCase.id,
       title: testCase.title,
       status: run.status,
       run: {

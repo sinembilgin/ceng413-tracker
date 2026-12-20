@@ -68,6 +68,9 @@ describe('History (FR-24)', () => {
     assert.equal(run.status, 'failed');
     assert.equal(run.requirementTitle, 'Login');
     assert.deepEqual(run.run, { passedSteps: 1, totalSteps: 2, notes: 'No welcome text' });
+    // (v2) the graph needs to know which test a run belongs to
+    assert.equal(run.testCaseId, testCase.id);
+    assert.ok(run.id.startsWith('test_run:'));
 
     const created = res.json.events.find((e) => e.type === 'requirement_created');
     assert.deepEqual(created.requirement.sprints, ['Sprint 1']);

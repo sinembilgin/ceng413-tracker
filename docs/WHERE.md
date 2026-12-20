@@ -23,7 +23,7 @@
 | Test Cases (FR-09–13) | `src/routes/testCases.js`, `src/services/testCases.js`, `src/ui/js/testCases.js`, `tests/test-cases.test.js` | `services/testCases.js` = test case lookup shared with execution |
 | Sprints (FR-14–17) | `src/routes/sprints.js`, `src/ui/js/sprints.js`, `tests/sprints.test.js` | |
 | Demo data (seed) | `scripts/seed.js` (`npm run seed`) | Uses the public API against a running app |
-| History graph (FR-24) | `src/routes/history.js`, `src/services/history.js`, `src/ui/js/history.js`, `tests/history.test.js` | `buildHistory` turns project data into events |
+| History graph (FR-24) | `src/routes/history.js`, `src/services/history.js`, `src/ui/js/historyLanes.js`, `src/ui/js/history.js`, `tests/history.test.js`, `tests/historyLanes.test.js` | `buildHistory` turns project data into events; `buildLanes` turns events into status lines |
 | Execution & Board (FR-18–24) | `src/routes/execution.js`, `src/ui/js/execution.js`, `tests/execution-live-status.test.js` | |
 | Roles / tokens | `src/services/auth.js`, `src/ui/js/auth.js`, `tests/auth.test.js` | Who may write what = `writeRoles()` in one place |
 | Status rules | `src/services/status.js` | `deriveTestStatus`, `deriveRequirementStatus`, `fetchLinkedTests` (used by requirements, sprints, board) |
