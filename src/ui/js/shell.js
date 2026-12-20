@@ -115,18 +115,3 @@ function renderBoardSprintPanel() {
     ${days ? `<div class="sc-prog"><div class="sc-prog-text"><span>Day ${days.day} of ${days.total}</span><span class="mono">${escapeHtml(shortRange(sprint))}</span></div>${dayTicks(days, 18)}</div>` : ''}
     <div class="sp-foot">${statusIcon(sprint.verified === sprint.total && sprint.total ? 'verified' : 'waiting_for_tests')}${sprint.verified} of ${sprint.total} requirements verified</div>`;
 }
-
-// (Kemal)
-// Search: the sidebar button and the "/" key jump to the requirements search box
-function focusSearch() {
-  location.hash = '#/requirements';
-  setTimeout(() => document.getElementById('filterSearch').focus(), 0);
-}
-document.getElementById('searchBtn').onclick = focusSearch;
-document.addEventListener('keydown', (e) => {
-  const typing = e.target.closest('input, textarea, select, [contenteditable]');
-  if (e.key === '/' && !typing && !document.querySelector('dialog[open]')) {
-    e.preventDefault();
-    focusSearch();
-  }
-});

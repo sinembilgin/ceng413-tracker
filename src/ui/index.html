@@ -37,7 +37,7 @@
 
       <button type="button" class="cmd" id="searchBtn">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        Search requirements<span class="kbd">/</span>
+        Search<span class="kbd">Ctrl K</span>
       </button>
 
       <nav class="nav" aria-label="Main">
@@ -338,6 +338,17 @@
     </main>
   </div>
 
+  <!-- (Kemal) Global search (js/search.js): requirements, test cases, sprints, projects, epics -->
+  <dialog class="modal search-dlg" id="dlgSearch" aria-label="Search">
+    <div class="sx-input">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="searchInput" type="text" placeholder="Search requirements, test cases, sprints, projects" autocomplete="off"
+        role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list" />
+      <span class="kbd">Esc</span>
+    </div>
+    <div class="sx-results" id="searchResults" role="listbox" aria-label="Search results"></div>
+  </dialog>
+
   <!-- Login box: asks for the role token (manager / analyst / qa), see js/auth.js.
        No × button on purpose: the app needs a token before it can show data. -->
   <dialog class="modal" id="dlgLogin">
@@ -359,6 +370,7 @@
   <script src="/ui/js/execution.js"></script>
   <script src="/ui/js/sprints.js"></script>
   <script src="/ui/js/shell.js"></script>
+  <script src="/ui/js/search.js"></script>
   <script src="/ui/js/nav.js"></script>
   <script src="/ui/js/modal.js"></script>
   <script src="/ui/js/history.js"></script>

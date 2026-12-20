@@ -216,7 +216,7 @@ async function loadSprints() {
       <div class="progress" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width: ${percent}%"></span></div></div>`;
 
     return `
-      <article class="card sprint-card is-${escapeHtml(s.state)}">
+      <article class="card sprint-card is-${escapeHtml(s.state)}" data-sprint-id="${escapeHtml(s.id)}">
         <div class="row">
           <div>
             <div class="sc-title"><h3>${escapeHtml(s.name)}</h3>${statusBadge(s.state)}</div>

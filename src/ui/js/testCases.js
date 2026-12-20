@@ -217,7 +217,7 @@ async function loadTestCases() {
       );
 
       return `
-        <div class="card tc-card">
+        <div class="card tc-card" data-test-id="${escapeHtml(item.id)}">
           <div class="row">
             <div>
               <div class="tc-title">${escapeHtml(item.title)}</div>
