@@ -139,6 +139,11 @@ function enhanceSelect(select) {
     }
   }
 
+  // (Kemal) open list + click on the button again = close. Without this the mousedown
+  // takes focus from the list, the blur handler closes it, and the click opens it again.
+  button.addEventListener('mousedown', (e) => {
+    if (!list.hidden) e.preventDefault();
+  });
   button.addEventListener('click', (e) => {
     e.preventDefault(); // the sidebar box is a <label>: do not open the system list
     if (list.hidden) open(); else close();
