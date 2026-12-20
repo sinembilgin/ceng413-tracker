@@ -56,10 +56,14 @@
       <a href="#/sprints" class="mini hidden" id="miniSprint"></a>
 
       <!-- (Kemal) Demo mode only (DEMO_ROLES=true): switch role with one click (js/auth.js) -->
-      <div class="role-switch hidden" id="roleSwitch" role="group" aria-label="Demo role">
-        <button type="button" data-role="manager">Manager</button>
-        <button type="button" data-role="analyst">Analyst</button>
-        <button type="button" data-role="qa">QA</button>
+      <!-- (Kemal) demo mode: change role from a dropdown, no token to type -->
+      <div class="role-switch hidden" id="roleSwitch">
+        <div class="role-head"><span class="lbl">Role</span><span class="demo-tag">Demo mode</span></div>
+        <select id="roleSelect" aria-label="Demo role">
+          <option value="manager" data-icon="manager">Manager</option>
+          <option value="analyst" data-icon="analyst">Analyst</option>
+          <option value="qa" data-icon="qa">QA</option>
+        </select>
       </div>
 
       <!-- Signed-in role + sign out (js/auth.js) -->
@@ -401,17 +405,23 @@
     <form id="loginForm">
       <strong>Sign in</strong>
       <!-- (Kemal) demo mode: pick a role, no token needed -->
+      <!-- (Kemal) demo mode: pick a role from the dropdown, no token needed -->
       <div class="demo-roles hidden" id="demoRoles">
-        <p class="muted">Demo: pick a role.</p>
-        <div class="demo-role-btns">
-          <button type="button" class="btn" data-role="manager">Manager</button>
-          <button type="button" class="btn" data-role="analyst">Analyst</button>
-          <button type="button" class="btn" data-role="qa">QA</button>
-        </div>
-        <p class="muted small">or sign in with a token:</p>
+        <span class="demo-tag">Demo mode</span>
+        <label class="field">Role
+          <select id="loginRole" aria-label="Role">
+            <option value="manager" data-icon="manager">Manager</option>
+            <option value="analyst" data-icon="analyst">Analyst</option>
+            <option value="qa" data-icon="qa">QA</option>
+          </select>
+        </label>
+        <p class="muted small" id="loginRoleHint"></p>
       </div>
-      <p class="muted">Enter your role token (manager, analyst or QA).</p>
-      <input id="loginToken" type="password" placeholder="Token" autocomplete="off" required />
+      <!-- normal mode: each role has its own token (set on the server) -->
+      <div id="tokenLogin">
+        <p class="muted">Enter your role token (manager, analyst or QA).</p>
+        <input id="loginToken" type="password" placeholder="Token" autocomplete="off" />
+      </div>
       <p id="loginError" class="login-error"></p>
       <button type="submit" class="btn pri">Sign in</button>
     </form>

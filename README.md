@@ -76,7 +76,7 @@ MANAGER_TOKEN=dev-manager ANALYST_TOKEN=dev-analyst QA_TOKEN=dev-qa node src/ind
 MANAGER_TOKEN=dev-manager npm run seed   # seed sends the manager token
 ```
 
-**Demo mode (class presentation):** set `DEMO_ROLES=true`. The login box then shows three buttons (Manager / Analyst / QA) and the menu gets a one-click role switch, so no token has to be typed. The same write rules apply (`403` still shows up). Anyone can pick any role in this mode, so use it only for the demo.
+**Demo mode (class presentation):** set `DEMO_ROLES=true`. The login box then shows only a role dropdown (Manager / Analyst / QA, with icons and a one-line hint) and the menu gets the same dropdown with a "Demo mode" tag, so no token has to be typed. The same write rules apply (`403` still shows up). Anyone can pick any role in this mode, so use it only for the demo.
 
 ```bash
 DEMO_ROLES=true node src/index.js        # Windows PowerShell: $env:DEMO_ROLES="true"; npm start

@@ -31,13 +31,28 @@ const loginDialog = document.getElementById('dlgLogin');
 const loginForm = document.getElementById('loginForm');
 const loginError = document.getElementById('loginError');
 
+// (Kemal) one line per role under the dropdown, so the audience sees what the role may do
+const ROLE_HINT = {
+  manager: 'Can do everything, including sprints.',
+  analyst: 'Writes projects, epics, requirements and test cases.',
+  qa: 'Runs tests. Can read everything else.',
+};
+const loginRole = document.getElementById('loginRole');
+let loginDemoMode = false;
+
 function showLogin(message, demoRoles) {
   loginError.textContent = message || '';
-  // demo mode: three role buttons on top of the token box
-  document.getElementById('demoRoles').classList.toggle('hidden', !demoRoles);
+  loginDemoMode = Boolean(demoRoles);
+  // demo mode: only the role dropdown; normal mode: only the token box
+  document.getElementById('demoRoles').classList.toggle('hidden', !loginDemoMode);
+  document.getElementById('tokenLogin').classList.toggle('hidden', loginDemoMode);
+  document.getElementById('loginRoleHint').textContent = ROLE_HINT[loginRole.value];
   if (!loginDialog.open) loginDialog.showModal();
-  document.getElementById('loginToken').focus();
+  if (!loginDemoMode) document.getElementById('loginToken').focus();
 }
+loginRole.addEventListener('change', () => {
+  document.getElementById('loginRoleHint').textContent = ROLE_HINT[loginRole.value];
+});
 
 // Esc must not close the login box: without a token the app cannot load anything
 loginDialog.addEventListener('cancel', (e) => e.preventDefault());
@@ -50,12 +65,9 @@ async function checkToken() {
   document.getElementById('whoRole').textContent = me.openMode ? 'Open mode (no tokens)' : 'Role: ' + me.role;
   // In open mode there is nothing to sign out of
   document.getElementById('signOut').classList.toggle('hidden', me.openMode);
-  // (Kemal) demo mode: switch role with one click in the sidebar
-  const switcher = document.getElementById('roleSwitch');
-  switcher.classList.toggle('hidden', !me.demoRoles);
-  switcher.querySelectorAll('[data-role]').forEach((btn) => {
-    btn.setAttribute('aria-pressed', String(btn.dataset.role === me.role));
-  });
+  // (Kemal) demo mode: switch role from the sidebar dropdown
+  document.getElementById('roleSwitch').classList.toggle('hidden', !me.demoRoles);
+  if (me.demoRoles) document.getElementById('roleSelect').value = me.role;
   return true;
 }
 
@@ -66,6 +78,11 @@ async function startApp() {
 
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  // (Kemal) demo mode: remember the chosen role and start again with it
+  if (loginDemoMode) {
+    useDemoRole(loginRole.value);
+    return;
+  }
   localStorage.setItem(TOKEN_KEY, document.getElementById('loginToken').value.trim());
   if (await checkToken()) {
     loginForm.reset();
@@ -84,11 +101,10 @@ document.getElementById('signOut').addEventListener('click', () => {
   location.reload();
 });
 
-// (Kemal) Demo role buttons (login box + sidebar): remember the role and reload the data
-document.querySelectorAll('[data-role]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.setItem(DEMO_KEY, btn.dataset.role);
-    location.reload();
-  });
-});
+// (Kemal) Demo role (login box + sidebar dropdown): remember the role and reload the data
+function useDemoRole(role) {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.setItem(DEMO_KEY, role);
+  location.reload();
+}
+document.getElementById('roleSelect').addEventListener('change', (e) => useDemoRole(e.target.value));

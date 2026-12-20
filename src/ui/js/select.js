@@ -55,6 +55,8 @@ function enhanceSelect(select) {
     if (!ownBox) {
       const label = button.querySelector('.cs-label');
       label.textContent = opt ? opt.textContent.trim() : '';
+      // (Kemal) <option data-icon="qa"> shows that icon before the text (icon(): common.js)
+      if (opt && opt.dataset.icon) label.insertAdjacentHTML('afterbegin', icon(opt.dataset.icon));
       // the first empty option ("Status", "All Epics") is a placeholder: dimmer text
       button.classList.toggle('cs-empty', !opt || opt.value === '');
     }
@@ -75,6 +77,7 @@ function enhanceSelect(select) {
       li.setAttribute('aria-selected', String(i === select.selectedIndex));
       if (opt.disabled) li.setAttribute('aria-disabled', 'true');
       li.innerHTML = '<svg class="cs-tick" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+      if (opt.dataset.icon) li.insertAdjacentHTML('beforeend', icon(opt.dataset.icon));
       li.appendChild(document.createTextNode(opt.textContent.trim()));
       li.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the list
       li.addEventListener('click', () => choose(i));

@@ -9,7 +9,7 @@
 ## Roles (token-based access)
 
 - `src/services/auth.js` exports `requireRole`, mounted with `app.use('/api', requireRole)` in `src/index.js` after the probes and static UI, before every router.
-- Token → role comes from `MANAGER_TOKEN`, `ANALYST_TOKEN`, `QA_TOKEN` (read on each request). No token set at all = open mode (everyone is manager) for local dev and `npm test`. `DEMO_ROLES=true` (presentation only): the UI sends the picked role as `X-Demo-Role`, `401` bodies carry `demoRoles: true` so the login box shows role buttons, the sidebar shows a role switch; write rules are the same. `alert()` is replaced by a themed toast in `common.js`.
+- Token → role comes from `MANAGER_TOKEN`, `ANALYST_TOKEN`, `QA_TOKEN` (read on each request). No token set at all = open mode (everyone is manager) for local dev and `npm test`. `DEMO_ROLES=true` (presentation only): the UI sends the picked role as `X-Demo-Role`, `401` bodies carry `demoRoles: true` so the login box shows a role dropdown instead of the token box, the sidebar shows a role dropdown with a "Demo mode" tag (`<option data-icon>` gives each role an icon in `select.js`); write rules are the same. `alert()` is replaced by a themed toast in `common.js`.
 - `GET` is allowed for every role; writes use `writeRoles(path)`: test runs → manager, qa; sprints → manager; everything else → manager, analyst. Missing/wrong token → `401`, wrong role → `403`.
 - `GET /api/me` returns `{ role, openMode }`. UI: `src/ui/js/auth.js` wraps `window.fetch` to add the `Authorization: Bearer` header, opens the login `<dialog id="dlgLogin">` on `401`, alerts on `403`, and shows the role + Sign out at the bottom of the menu.
 - Automated tests: `tests/auth.test.js`.
