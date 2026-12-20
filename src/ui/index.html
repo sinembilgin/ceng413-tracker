@@ -362,9 +362,20 @@
           <div class="hist-foot"><span id="historyCount"></span><span>Epics where everything is verified start collapsed.</span></div>
         </section>
         <div class="hist-below">
+          <!-- (Kemal) newest events first, 8 at a time -->
+          <section class="panel pad hist-log">
+            <div class="hist-log-head"><h2>Event log</h2><span class="mono" id="historyLogDate"></span></div>
+            <ul class="hist-events" id="historyLog"></ul>
+            <button type="button" class="btn hist-more" id="historyMore" hidden></button>
+          </section>
           <div class="hist-side">
             <!-- (Kemal) details of the clicked test run -->
             <section class="panel pad hist-detail" id="historyDetail" aria-live="polite"></section>
+            <!-- (Kemal) three sentences made from the data -->
+            <section class="panel pad">
+              <span class="lbl">What the history says</span>
+              <div class="hist-insights" id="historyInsights"></div>
+            </section>
           </div>
         </div>
       </section>

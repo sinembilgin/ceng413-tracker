@@ -133,6 +133,37 @@ function groupByEpic(lanes) {
 }
 
 // (Kemal)
+// "What the history says" kartı için üç liste (cümleleri history.js kurar):
+//   recovered = önce failed olup sonra verified olan requirement'lar (+ hangi koşumlarda)
+//   lastFailed = en son koşusu failed olan requirement'lar
+//   neverRun  = hiç koşmamış testler ({ lane, testCaseId })
+function historyInsights(model) {
+  const runNoAt = (seq) => model.events[seq - 1].runNo;
+  const recovered = [];
+  const lastFailed = [];
+  const neverRun = [];
+
+  for (const lane of model.lanes) {
+    const bad = lane.segments.findIndex((s) => s.status === 'bad');
+    const okAfter = bad >= 0 ? lane.segments.findIndex((s, i) => i > bad && s.status === 'ok') : -1;
+    if (okAfter >= 0) {
+      recovered.push({ lane, failedRun: runNoAt(lane.segments[bad].from), passedRun: runNoAt(lane.segments[okAfter].from) });
+    }
+
+    const runs = lane.nodes.filter((n) => n.type === 'test_run');
+    if (runs.length && runs[runs.length - 1].event.status === 'failed') lastFailed.push(lane);
+
+    const ranTests = new Set(runs.map((n) => n.event.testCaseId));
+    for (const node of lane.nodes) {
+      if (node.type === 'test_case_created' && !ranTests.has(node.event.testCaseId)) {
+        neverRun.push({ lane, testCaseId: node.event.testCaseId });
+      }
+    }
+  }
+  return { recovered, lastFailed, neverRun };
+}
+
+// (Kemal)
 // Grid sütunları: 1. sütun isim (210px), sonra her olaya iki yarım sütun.
 // n. olayın düğümü 2n'den başlayıp 2 sütun kaplar, yani tam ortası 2n+1 çizgisi.
 // a'dan b'ye giden çizgi 2a+1'den 2b+1'e gider; b yoksa (null) sona (-1) kadar.
@@ -145,5 +176,7 @@ function segmentColumn(from, to) {
 
 // Tarayıcıda global fonksiyon olarak kalır; node testinde require ile alınır
 if (typeof module !== 'undefined') {
-  module.exports = { buildLanes, laneStatus, worstStatus, statusAt, groupByEpic, nodeColumn, segmentColumn };
+  module.exports = {
+    buildLanes, laneStatus, worstStatus, statusAt, groupByEpic, historyInsights, nodeColumn, segmentColumn,
+  };
 }

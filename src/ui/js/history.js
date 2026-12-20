@@ -8,6 +8,11 @@ const historyProjectEl = document.getElementById('historyProject');
 const historyGraphEl = document.getElementById('historyGraph');
 const historyCountEl = document.getElementById('historyCount');
 const historyDetailEl = document.getElementById('historyDetail');
+const historyLogEl = document.getElementById('historyLog');
+const historyMoreEl = document.getElementById('historyMore');
+const historyInsightsEl = document.getElementById('historyInsights');
+const LOG_FIRST = 8; // event log ilk kaç olayı gösterir
+let showAllEvents = false;
 
 // (Kemal)
 // API'den gelen son veri, onun hesabı (buildLanes sonucu) ve seçili koşumun id'si
@@ -204,6 +209,92 @@ function renderRunDetail() {
 }
 
 // (Kemal)
+// Event log satırının solundaki küçük işaret ve tür yazısı (grafikteki düğümlerle aynı)
+const FLAG_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
+function logIcon(event) {
+  const box = textEl('span', 'ei');
+  if (event.type === 'sprint_created') box.innerHTML = FLAG_SVG;
+  else if (event.type === 'requirement_created') box.appendChild(textEl('i', 'nd n-new'));
+  else if (event.type === 'test_case_created') box.appendChild(textEl('i', 'nd n-tc'));
+  else box.appendChild(textEl('i', `nd n-dot ${event.status === 'passed' ? 'bg-ok' : 'bg-bad'}`));
+  return box;
+}
+function logKind(event) {
+  if (event.type === 'test_run') return event.status === 'passed' ? 'Run passed' : 'Run failed';
+  return { sprint_created: 'Sprint', requirement_created: 'Requirement', test_case_created: 'Test case' }[event.type];
+}
+
+// (Kemal)
+// Altta event log: en yeni olay en üstte, önce 8 tane, butonla hepsi
+function renderEventLog() {
+  const newestFirst = [...historyModel.events].reverse();
+  const shown = showAllEvents ? newestFirst : newestFirst.slice(0, LOG_FIRST);
+  historyLogEl.replaceChildren();
+  for (const event of shown) {
+    const li = textEl('li', 'ev');
+    li.appendChild(logIcon(event));
+    li.appendChild(textEl('span', `ev-kind ${event.type === 'test_run' ? `ev-${event.status}` : ''}`, logKind(event)));
+    li.appendChild(textEl('span', 'ev-title', event.type === 'sprint_created' ? `${event.title} created` : event.title));
+    li.appendChild(textEl('span', 'mono idt', event.requirementId ? reqKey(event.requirementId) : '—'));
+    li.appendChild(textEl('span', 'mono ev-time', new Date(event.at).toLocaleTimeString('en-GB')));
+    historyLogEl.appendChild(li);
+  }
+  document.getElementById('historyLogDate').textContent = newestFirst.length
+    ? new Date(newestFirst[0].at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    : '';
+  const hidden = newestFirst.length - shown.length;
+  historyMoreEl.hidden = newestFirst.length <= LOG_FIRST;
+  historyMoreEl.textContent = hidden > 0 ? `Show ${hidden} earlier events` : 'Show fewer';
+}
+
+// (Kemal)
+// "A, B ve C" gibi okunur bir liste
+function joinKeys(keys) {
+  return keys.length <= 1 ? keys.join('') : `${keys.slice(0, -1).join(', ')} and ${keys[keys.length - 1]}`;
+}
+
+// (Kemal)
+// "What the history says": historyInsights() listelerinden üç cümle
+function renderInsights() {
+  const { recovered, lastFailed, neverRun } = historyInsights(historyModel);
+  const lines = [];
+
+  if (recovered.length === 1) {
+    const r = recovered[0];
+    lines.push(['ok', `${reqKey(r.lane.id)} recovered.`, ` It failed at run ${r.failedRun} and passed again at run ${r.passedRun}.`]);
+  } else if (recovered.length > 1) {
+    lines.push(['ok', `${recovered.length} requirements recovered.`, ` ${joinKeys(recovered.map((r) => reqKey(r.lane.id)))} failed once and are verified now.`]);
+  } else {
+    lines.push(['ok', 'Nothing failed and then recovered.', '']);
+  }
+
+  if (lastFailed.length) {
+    const keys = joinKeys(lastFailed.map((l) => reqKey(l.id)));
+    lines.push(['bad', `${lastFailed.length} requirement${lastFailed.length === 1 ? '' : 's'} failed ${lastFailed.length === 1 ? 'its' : 'their'} latest run.`, ` ${keys} ${lastFailed.length === 1 ? 'needs' : 'need'} a fix.`]);
+  } else {
+    lines.push(['bad', 'No latest run is failing.', '']);
+  }
+
+  if (neverRun.length) {
+    const keys = joinKeys([...new Set(neverRun.map((x) => reqKey(x.lane.id)))]);
+    lines.push(['wait', `${neverRun.length} test${neverRun.length === 1 ? ' has' : 's have'} never run.`, ` ${keys} ${neverRun.length === 1 ? 'is' : 'are'} still waiting.`]);
+  } else {
+    lines.push(['wait', 'Every test has run at least once.', '']);
+  }
+
+  historyInsightsEl.replaceChildren();
+  for (const [status, bold, rest] of lines) {
+    const row = textEl('div', 'hist-says');
+    row.appendChild(textEl('i', `bg-${status}`));
+    const text = textEl('span');
+    text.appendChild(textEl('b', '', bold));
+    text.appendChild(document.createTextNode(rest));
+    row.appendChild(text);
+    historyInsightsEl.appendChild(row);
+  }
+}
+
+// (Kemal)
 // Bir koşumu seç: halkayı o düğüme taşı ve kartı güncelle
 function selectRun(runId) {
   selectedRunId = runId;
@@ -221,11 +312,13 @@ function renderHistory(data) {
   historyModel = model;
   historyGraphEl.replaceChildren();
   const epicCount = new Set(model.lanes.map((l) => l.epicTitle)).size;
-  historyCountEl.textContent = `${model.n} events · ${model.lanes.length} requirements in ${epicCount} epic${epicCount === 1 ? '' : 's'}`;
+  historyCountEl.textContent = `${model.n} events · ${model.lanes.length} requirement${model.lanes.length === 1 ? '' : 's'} in ${epicCount} epic${epicCount === 1 ? '' : 's'}`;
 
   if (model.n === 0) {
     historyGraphEl.appendChild(textEl('p', 'muted', 'No events yet. Add a requirement, a test case or a sprint.'));
     renderRunDetail();
+    renderEventLog();
+    renderInsights();
     return;
   }
 
@@ -247,6 +340,8 @@ function renderHistory(data) {
   }
   historyGraphEl.appendChild(sprintLines(model));
   updateToggleAllLabel();
+  renderEventLog();
+  renderInsights();
 
   // Seçili koşum bu projede yoksa en son koşumu seç
   const runs = model.events.filter((e) => e.type === 'test_run');
@@ -326,6 +421,11 @@ document.querySelectorAll('[data-hist-filter]').forEach((btn) => {
     document.querySelectorAll('[data-hist-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
     redrawHistory();
   });
+});
+// Event log: hepsini göster / ilk 8'e dön
+historyMoreEl.addEventListener('click', () => {
+  showAllEvents = !showAllEvents;
+  renderEventLog();
 });
 // Hepsini aç / hepsini kapat
 document.getElementById('historyToggleAll').addEventListener('click', () => {

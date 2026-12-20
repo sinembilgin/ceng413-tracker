@@ -57,6 +57,8 @@
 - UI (`src/ui/js/history.js`, "Traceability"): one CSS grid row per requirement, `grid-template-columns: 210px repeat(2N, 1fr)`. Event n's node is `grid-column: 2n / span 2`; a segment from event a to b is `2a+1 / 2b+1` (to the end: `/ -1`); all items share `grid-row: 1`. X axis is event order, not clock time. Sprint events are a label on top plus a dashed vertical line. Test run nodes are `<button>`s with an `aria-label`. Colours are CSS variables (`--hist-*`) in both theme blocks. The box scrolls sideways when there are many events. Text is set with `textContent`.
 - Run card (right): clicking a run node selects it (ring) and shows test, result, note, requirement, steps, time and sprint; "Run again" opens Test Runs with that test (`goRunTest`), "Open requirement" opens its details panel. The latest run is selected by default.
 - Epic groups (`groupByEpic` in `historyLanes.js`): requirements are grouped by epic; clicking the header opens/closes it. A closed group is one row whose line is the worst status of its requirements after each event (failed > not run > no test > verified) and shows only test run nodes. Epics that are all verified start closed. "Problems only" hides verified requirements (and epics that become empty) and shows how many problems there are.
+- Under the graph: an event log (newest first, 8 rows, then "Show N earlier events") and a "What the history says" card. Its three sentences come from `historyInsights(model)`: requirements that failed and later became verified, requirements whose latest run failed, and tests that never ran.
+- Not built: a time range filter (All / current sprint / last 7 days) and an Export button from the design; skipped to keep the page simple.
 
 ## UI
 

@@ -2,7 +2,9 @@
 // History grafiğinin hesabı: buildLanes (src/ui/js/historyLanes.js) saf fonksiyon testleri
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { buildLanes, laneStatus, worstStatus, groupByEpic, nodeColumn, segmentColumn } = require('../src/ui/js/historyLanes');
+const {
+  buildLanes, laneStatus, worstStatus, groupByEpic, historyInsights, nodeColumn, segmentColumn,
+} = require('../src/ui/js/historyLanes');
 const { deriveRequirementStatus } = require('../src/services/status');
 
 // Seed gibi: hepsi aynı dakikada, sıra tür ve id ile belirlenir
@@ -69,6 +71,32 @@ describe('buildLanes (History graph)', () => {
     // Accounts: none -> wait (test var) -> bad (a failed) -> ok (a passed again)
     assert.deepEqual(groups[0].segments.map((s) => s.status), ['none', 'wait', 'bad', 'ok']);
     assert.equal(groups[0].runs.length, 3);
+  });
+
+  it('finds recovered requirements, failing latest runs and tests that never ran', () => {
+    const model = buildLanes([
+      ev('requirement_created', 'requirement:r1'),
+      ev('test_case_created', 'test_case:a', { testCaseId: 'a' }),
+      ev('test_case_created', 'test_case:b', { testCaseId: 'b' }),
+      ev('test_run', 'test_run:1', { at: '2026-12-12T10:01:00.000Z', testCaseId: 'a', status: 'failed' }),
+      ev('test_run', 'test_run:2', { at: '2026-12-12T10:02:00.000Z', testCaseId: 'a', status: 'passed' }),
+      ev('requirement_created', 'requirement:r2', { requirementId: 'r2' }),
+      ev('test_case_created', 'test_case:c', { requirementId: 'r2', testCaseId: 'c' }),
+      ev('test_run', 'test_run:3', { at: '2026-12-12T10:03:00.000Z', requirementId: 'r2', testCaseId: 'c', status: 'failed' }),
+    ]);
+    const { recovered, lastFailed, neverRun } = historyInsights(model);
+    // r1 never reaches verified (test b never ran), so it did not "recover"
+    assert.equal(recovered.length, 0);
+    assert.deepEqual(lastFailed.map((l) => l.id), ['r2']);
+    assert.deepEqual(neverRun.map((x) => x.testCaseId), ['b']);
+
+    const fixed = historyInsights(buildLanes([
+      ev('requirement_created', 'requirement:r1'),
+      ev('test_case_created', 'test_case:a', { testCaseId: 'a' }),
+      ev('test_run', 'test_run:1', { at: '2026-12-12T10:01:00.000Z', testCaseId: 'a', status: 'failed' }),
+      ev('test_run', 'test_run:2', { at: '2026-12-12T10:02:00.000Z', testCaseId: 'a', status: 'passed' }),
+    ]));
+    assert.deepEqual(fixed.recovered.map((r) => [r.lane.id, r.failedRun, r.passedRun]), [['r1', 1, 2]]);
   });
 
   it('picks the worst status for a closed epic and builds grid columns', () => {

@@ -530,6 +530,25 @@ ul.item-list li .grow { flex: 1 1 auto; min-width: 0; }
 .hist-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 /* under the graph: event log (left) and the run card + insights (right) */
 .hist-below { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.hist-log { flex: 3 1 480px; min-width: 0; gap: 6px; }
+.hist-log-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 6px; }
+.hist-log-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.hist-log-head .mono { font-size: 12px; color: var(--muted); }
+.hist-events { list-style: none; margin: 0; padding: 0; }
+.ev { display: flex; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--line); font-size: 13.5px; }
+.ev:first-child { border-top: 0; }
+.ei { width: 22px; flex: none; display: inline-flex; justify-content: center; color: var(--accent-ink); }
+.ev-kind { width: 108px; flex: none; color: var(--muted); }
+.ev-passed { color: var(--teal-ink); }
+.ev-failed { color: var(--red-ink); }
+.ev-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.idt { font-size: 11.5px; color: var(--soft); background: var(--chip); border-radius: 6px; padding: 2px 7px; }
+.ev-time { width: 62px; text-align: right; font-size: 11.5px; color: var(--muted); }
+.hist-more { justify-content: center; margin: 8px 0 4px; background: transparent; border-style: dashed; color: var(--soft); }
+.hist-insights { display: flex; flex-direction: column; gap: 12px; }
+.hist-says { display: flex; gap: 10px; font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
+.hist-says i { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-top: 6px; }
+.hist-says b { color: var(--text); font-weight: 600; }
 .hist-side { flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .hist-detail-head { display: flex; align-items: center; justify-content: space-between; }
 .hist-detail h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
