@@ -2,7 +2,7 @@
 // History grafiğinin hesabı: buildLanes (src/ui/js/historyLanes.js) saf fonksiyon testleri
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { buildLanes, laneStatus, worstStatus, nodeColumn, segmentColumn } = require('../src/ui/js/historyLanes');
+const { buildLanes, laneStatus, worstStatus, groupByEpic, nodeColumn, segmentColumn } = require('../src/ui/js/historyLanes');
 const { deriveRequirementStatus } = require('../src/services/status');
 
 // Seed gibi: hepsi aynı dakikada, sıra tür ve id ile belirlenir
@@ -53,6 +53,22 @@ describe('buildLanes (History graph)', () => {
     ]);
     // a ve b'nin ikisi de geçti -> verified; sadece a geçtiğinde hâlâ sarı (wait)
     assert.deepEqual(lanes[0].segments.map((s) => s.status), ['none', 'wait', 'ok']);
+  });
+
+  it('groups requirements by epic with the worst status over time', () => {
+    const created = (r, epic) => ({ type: 'requirement_created', id: `requirement:${r}`, at: T, requirementId: r, title: r, requirement: { epicTitle: epic, sprints: [] } });
+    const tc = (r, t) => ({ type: 'test_case_created', id: `test_case:${t}`, at: T, requirementId: r, testCaseId: t, title: t });
+    const run = (r, t, status, min) => ({ type: 'test_run', id: `test_run:${t}${min}`, at: `2026-12-12T10:0${min}:00.000Z`, requirementId: r, testCaseId: t, title: t, status });
+    const { lanes } = buildLanes([
+      created('a', 'Accounts'), created('b', 'Accounts'), created('c', 'Catalog'),
+      tc('a', 'ta'), tc('b', 'tb'),
+      run('a', 'ta', 'failed', 1), run('b', 'tb', 'passed', 2), run('a', 'ta', 'passed', 3),
+    ]);
+    const groups = groupByEpic(lanes);
+    assert.deepEqual(groups.map((g) => [g.epic, g.lanes.length, g.status]), [['Accounts', 2, 'ok'], ['Catalog', 1, 'none']]);
+    // Accounts: none -> wait (test var) -> bad (a failed) -> ok (a passed again)
+    assert.deepEqual(groups[0].segments.map((s) => s.status), ['none', 'wait', 'bad', 'ok']);
+    assert.equal(groups[0].runs.length, 3);
   });
 
   it('picks the worst status for a closed epic and builds grid columns', () => {

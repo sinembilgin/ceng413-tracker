@@ -89,6 +89,50 @@ function buildLanes(apiEvents) {
 }
 
 // (Kemal)
+// Bir requirement'ın seq numaralı olaydan sonraki durumu (null = o an henüz yoktu)
+function statusAt(lane, seq) {
+  let status = null;
+  for (const seg of lane.segments) if (seg.from <= seq) status = seg.status;
+  return status;
+}
+
+// (Kemal)
+// Requirement'ları epic'e göre grupla. Her grup kapalıyken tek satır olur:
+//   status   = şu anki en kötü durum (Problems only ve "hepsi verified mi?" için)
+//   segments = her olaydan sonra gruptaki en kötü durum (kapalı satırın çizgisi)
+//   runs     = gruptaki bütün test run düğümleri (kapalı satırda sadece bunlar görünür)
+function groupByEpic(lanes) {
+  const groups = [];
+  const byEpic = new Map();
+  for (const lane of lanes) {
+    const epic = lane.epicTitle || 'No epic';
+    if (!byEpic.has(epic)) {
+      byEpic.set(epic, { epic, lanes: [] });
+      groups.push(byEpic.get(epic));
+    }
+    byEpic.get(epic).lanes.push(lane);
+  }
+
+  for (const group of groups) {
+    group.status = worstStatus(group.lanes.map((l) => l.status));
+    // Gruptaki herhangi bir çizginin renk değiştirdiği noktalar
+    const points = [...new Set(group.lanes.flatMap((l) => l.segments.map((s) => s.from)))]
+      .sort((a, b) => a - b);
+    group.segments = [];
+    for (const seq of points) {
+      const status = worstStatus(group.lanes.map((l) => statusAt(l, seq)).filter(Boolean));
+      const last = group.segments[group.segments.length - 1];
+      if (!last || last.status !== status) {
+        if (last) last.to = seq;
+        group.segments.push({ from: seq, to: null, status });
+      }
+    }
+    group.runs = group.lanes.flatMap((l) => l.nodes.filter((node) => node.type === 'test_run'));
+  }
+  return groups;
+}
+
+// (Kemal)
 // Grid sütunları: 1. sütun isim (210px), sonra her olaya iki yarım sütun.
 // n. olayın düğümü 2n'den başlayıp 2 sütun kaplar, yani tam ortası 2n+1 çizgisi.
 // a'dan b'ye giden çizgi 2a+1'den 2b+1'e gider; b yoksa (null) sona (-1) kadar.
@@ -101,5 +145,5 @@ function segmentColumn(from, to) {
 
 // Tarayıcıda global fonksiyon olarak kalır; node testinde require ile alınır
 if (typeof module !== 'undefined') {
-  module.exports = { buildLanes, laneStatus, worstStatus, nodeColumn, segmentColumn };
+  module.exports = { buildLanes, laneStatus, worstStatus, statusAt, groupByEpic, nodeColumn, segmentColumn };
 }

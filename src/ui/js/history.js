@@ -10,9 +10,18 @@ const historyCountEl = document.getElementById('historyCount');
 const historyDetailEl = document.getElementById('historyDetail');
 
 // (Kemal)
-// Son çizilen hesap (buildLanes sonucu) ve seçili koşumun id'si
+// API'den gelen son veri, onun hesabı (buildLanes sonucu) ve seçili koşumun id'si
+let historyData = null;
 let historyModel = null;
 let selectedRunId = null;
+
+// (Kemal)
+// Epic açık mı? { epicAdı: true/false }. Yoksa varsayılan: hepsi verified ise kapalı.
+let epicOpen = {};
+// "Problems only" açık mı? (verified olanları gizler)
+let problemsOnly = false;
+const CHEV_RIGHT = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const CHEV_DOWN = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 // (Kemal)
 // Küçük yardımcı: metni textContent ile koy (innerHTML değil, XSS olmasın diye)
@@ -50,7 +59,7 @@ function runNode(event) {
 // (Kemal)
 // Bir requirement satırı: solda isim, sonra çizgi parçaları, en üstte düğümler
 function laneRow(lane) {
-  const row = textEl('div', 'hist-g hist-lane');
+  const row = textEl('div', 'hist-g hist-lane kid');
 
   const who = textEl('div', 'hist-who');
   const key = textEl('span', 'hist-key', reqKey(lane.id)); // reqKey: common.js (LIB-1 gibi)
@@ -67,6 +76,48 @@ function laneRow(lane) {
     if (node.type === 'test_case_created') row.appendChild(gridItem('i', 'nd n-tc', nodeColumn(node.seq)));
     if (node.type === 'test_run') row.appendChild(runNode(node.event));
   }
+  return row;
+}
+
+// (Kemal)
+// Epic başlığındaki aç/kapa butonu
+function groupButton(group, open, subText) {
+  const btn = textEl('button', 'gbtn');
+  btn.type = 'button';
+  btn.dataset.epic = group.epic;
+  btn.setAttribute('aria-expanded', String(open));
+  btn.innerHTML = open ? CHEV_DOWN : CHEV_RIGHT; // sabit SVG
+  const text = textEl('span', 'gtext');
+  text.appendChild(textEl('b', '', group.epic));
+  if (subText) text.appendChild(textEl('span', 'gsub', subText));
+  btn.appendChild(text);
+  if (open) btn.appendChild(textEl('span', 'mono cntg', String(group.lanes.length)));
+  return btn;
+}
+
+// (Kemal)
+// Açık epic: sadece başlık satırı (altına requirement satırları gelir)
+function groupHeadRow(group) {
+  const row = textEl('div', 'hist-g hist-grp');
+  const who = textEl('div', 'hist-who');
+  who.appendChild(groupButton(group, true));
+  row.appendChild(who);
+  return row;
+}
+
+// (Kemal)
+// Kapalı epic: tek satır. Çizgi = gruptaki en kötü durum, düğüm = sadece test run'lar
+function groupClosedRow(group) {
+  const row = textEl('div', 'hist-g hist-lane');
+  const count = `${group.lanes.length} requirement${group.lanes.length === 1 ? '' : 's'}`;
+  const state = group.status === 'ok' ? 'all verified' : `${group.lanes.filter((l) => l.status !== 'ok').length} need attention`;
+  const who = textEl('div', 'hist-who');
+  who.appendChild(groupButton(group, false, `${count} · ${state}`));
+  row.appendChild(who);
+  for (const seg of group.segments) {
+    row.appendChild(gridItem('i', `seg s-${seg.status}`, segmentColumn(seg.from, seg.to)));
+  }
+  for (const node of group.runs) row.appendChild(runNode(node.event));
   return row;
 }
 
@@ -166,9 +217,11 @@ function selectRun(runId) {
 // Grafiği çiz. Sütun sayısını CSS değişkeni olarak veriyoruz: 2 yarım sütun x N olay
 function renderHistory(data) {
   const model = buildLanes(data.events);
+  historyData = data;
   historyModel = model;
   historyGraphEl.replaceChildren();
-  historyCountEl.textContent = `${model.n} events · ${model.lanes.length} requirements`;
+  const epicCount = new Set(model.lanes.map((l) => l.epicTitle)).size;
+  historyCountEl.textContent = `${model.n} events · ${model.lanes.length} requirements in ${epicCount} epic${epicCount === 1 ? '' : 's'}`;
 
   if (model.n === 0) {
     historyGraphEl.appendChild(textEl('p', 'muted', 'No events yet. Add a requirement, a test case or a sprint.'));
@@ -179,13 +232,39 @@ function renderHistory(data) {
   historyGraphEl.style.setProperty('--hist-cols', 2 * model.n);
   historyGraphEl.style.setProperty('--hist-n', model.n);
   historyGraphEl.appendChild(headRow(model));
-  for (const lane of model.lanes) historyGraphEl.appendChild(laneRow(lane));
+
+  // Problems only: verified olanları gizle; boş kalan epic'i de gizle
+  const problems = model.lanes.filter((l) => l.status !== 'ok');
+  document.getElementById('historyProblems').textContent = problems.length;
+  for (const group of groupByEpic(problemsOnly ? problems : model.lanes)) {
+    const open = epicOpen[group.epic] ?? group.status !== 'ok';
+    if (open) {
+      historyGraphEl.appendChild(groupHeadRow(group));
+      for (const lane of group.lanes) historyGraphEl.appendChild(laneRow(lane));
+    } else {
+      historyGraphEl.appendChild(groupClosedRow(group));
+    }
+  }
   historyGraphEl.appendChild(sprintLines(model));
+  updateToggleAllLabel();
 
   // Seçili koşum bu projede yoksa en son koşumu seç
   const runs = model.events.filter((e) => e.type === 'test_run');
   const keep = runs.some((e) => e.id === selectedRunId);
   selectRun(keep ? selectedRunId : (runs.length ? runs[runs.length - 1].id : null));
+}
+
+// (Kemal)
+// "Collapse all / Expand all" butonunun yazısı: açık epic varsa "Collapse all"
+function updateToggleAllLabel() {
+  const anyOpen = historyGraphEl.querySelector('.gbtn[aria-expanded="true"]');
+  document.getElementById('historyToggleAll').textContent = anyOpen ? 'Collapse all' : 'Expand all';
+}
+
+// (Kemal)
+// Seçimler değişince sadece yeniden çiz (veriyi tekrar çekmeye gerek yok)
+function redrawHistory() {
+  if (historyData) renderHistory(historyData);
 }
 
 // (Kemal)
@@ -226,11 +305,33 @@ function loadHistoryIfVisible() {
 }
 
 // (Kemal)
-historyProjectEl.addEventListener('change', loadHistory);
-// Tek dinleyici: grafikte bir test run düğümüne tıklanınca onu seç
+historyProjectEl.addEventListener('change', () => {
+  epicOpen = {}; // başka projenin epic'leri, varsayılana dön
+  loadHistory();
+});
+// Tek dinleyici: grafikte bir test run düğümüne veya epic başlığına tıklanınca
 historyGraphEl.addEventListener('click', (e) => {
-  const btn = e.target.closest('.n-run');
-  if (btn) selectRun(btn.dataset.run);
+  const run = e.target.closest('.n-run');
+  if (run) selectRun(run.dataset.run);
+  const group = e.target.closest('.gbtn');
+  if (group) {
+    epicOpen[group.dataset.epic] = group.getAttribute('aria-expanded') !== 'true';
+    redrawHistory();
+  }
+});
+// All / Problems only
+document.querySelectorAll('[data-hist-filter]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    problemsOnly = btn.dataset.histFilter === 'problems';
+    document.querySelectorAll('[data-hist-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    redrawHistory();
+  });
+});
+// Hepsini aç / hepsini kapat
+document.getElementById('historyToggleAll').addEventListener('click', () => {
+  const openAll = !historyGraphEl.querySelector('.gbtn[aria-expanded="true"]');
+  historyGraphEl.querySelectorAll('.gbtn').forEach((b) => { epicOpen[b.dataset.epic] = openAll; });
+  redrawHistory();
 });
 document.getElementById('refreshHistoryBtn').addEventListener('click', loadHistory);
 window.addEventListener('hashchange', loadHistoryIfVisible);

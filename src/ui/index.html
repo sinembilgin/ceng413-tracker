@@ -351,8 +351,15 @@
               <span class="lg"><i class="nd n-dot bg-bad"></i>Failed</span>
             </div>
           </div>
+          <div class="hist-tools">
+            <div class="seg-ctl" role="group" aria-label="Which requirements">
+              <button type="button" data-hist-filter="all" aria-pressed="true">All</button>
+              <button type="button" data-hist-filter="problems" aria-pressed="false">Problems only <span class="mono hist-probs" id="historyProblems"></span></button>
+            </div>
+            <button type="button" class="btn" id="historyToggleAll">Collapse all</button>
+          </div>
           <div class="hist-scroll"><div class="hist-graph" id="historyGraph"></div></div>
-          <div class="hist-foot"><span id="historyCount"></span></div>
+          <div class="hist-foot"><span id="historyCount"></span><span>Epics where everything is verified start collapsed.</span></div>
         </section>
         <div class="hist-below">
           <div class="hist-side">
