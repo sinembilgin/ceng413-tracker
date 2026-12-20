@@ -11,7 +11,7 @@ const testCaseRoutes = require('./routes/testCases');
 const executionRoutes = require('./routes/execution');
 const sprintRoutes = require('./routes/sprints');
 const historyRoutes = require('./routes/history');
-const { requireRole, isOpenMode } = require('./services/auth');
+const { requireRole, isOpenMode, isDemoMode } = require('./services/auth');
 
 // (Sinem)
 const app = express();
@@ -52,7 +52,7 @@ app.use('/api', requireRole);
 
 // Lets the UI check a token and show which role is signed in
 app.get('/api/me', (req, res) => {
-  res.status(200).json({ role: req.role, openMode: isOpenMode() });
+  res.status(200).json({ role: req.role, openMode: isOpenMode(), demoRoles: isDemoMode() });
 });
 
 // (Kemal)
@@ -70,6 +70,9 @@ if (require.main === module) {
     console.log(`Server listening on port ${port}`);
     if (isOpenMode()) {
       console.warn('No MANAGER_TOKEN / ANALYST_TOKEN / QA_TOKEN set: open mode, everyone is manager.');
+    }
+    if (isDemoMode()) {
+      console.warn('DEMO_ROLES=true: roles are picked with one click (presentation only).');
     }
   });
 

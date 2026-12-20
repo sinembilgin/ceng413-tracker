@@ -2,6 +2,8 @@
 // Loaded right after common.js, so every other script's fetch() already sends the token.
 
 const TOKEN_KEY = 'trackerToken';
+// (Kemal) demo mode (DEMO_ROLES=true on the server): the role picked with one click
+const DEMO_KEY = 'trackerDemoRole';
 
 // Wrap the browser's fetch once, so the 30+ fetch() calls in the other files
 // do not each need to add the header themselves.
@@ -10,12 +12,18 @@ window.fetch = async (url, options = {}) => {
   const headers = new Headers(options.headers || {});
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) headers.set('Authorization', 'Bearer ' + token);
+  const demoRole = localStorage.getItem(DEMO_KEY);
+  if (demoRole) headers.set('X-Demo-Role', demoRole);
 
   const res = await realFetch(url, { ...options, headers });
   // 401: token missing or wrong -> ask for it (no red text on the very first visit)
-  if (res.status === 401) showLogin(token ? 'That token is not valid.' : '');
+  if (res.status === 401) {
+    // clone(): the caller can still read the body itself
+    const info = await res.clone().json().catch(() => ({}));
+    showLogin(token ? 'That token is not valid.' : '', info.demoRoles);
+  }
   // 403: token is fine, but this role may not do this action
-  if (res.status === 403) alert('Your role is not allowed to do this.');
+  if (res.status === 403) alert('Your role is not allowed to do this.'); // toast, see common.js
   return res;
 };
 
@@ -23,8 +31,10 @@ const loginDialog = document.getElementById('dlgLogin');
 const loginForm = document.getElementById('loginForm');
 const loginError = document.getElementById('loginError');
 
-function showLogin(message) {
+function showLogin(message, demoRoles) {
   loginError.textContent = message || '';
+  // demo mode: three role buttons on top of the token box
+  document.getElementById('demoRoles').classList.toggle('hidden', !demoRoles);
   if (!loginDialog.open) loginDialog.showModal();
   document.getElementById('loginToken').focus();
 }
@@ -40,6 +50,12 @@ async function checkToken() {
   document.getElementById('whoRole').textContent = me.openMode ? 'Open mode (no tokens)' : 'Role: ' + me.role;
   // In open mode there is nothing to sign out of
   document.getElementById('signOut').classList.toggle('hidden', me.openMode);
+  // (Kemal) demo mode: switch role with one click in the sidebar
+  const switcher = document.getElementById('roleSwitch');
+  switcher.classList.toggle('hidden', !me.demoRoles);
+  switcher.querySelectorAll('[data-role]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.role === me.role));
+  });
   return true;
 }
 
@@ -64,5 +80,15 @@ loginForm.addEventListener('submit', async (e) => {
 // Sign out = forget the token and start again (the login box opens)
 document.getElementById('signOut').addEventListener('click', () => {
   localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(DEMO_KEY);
   location.reload();
+});
+
+// (Kemal) Demo role buttons (login box + sidebar): remember the role and reload the data
+document.querySelectorAll('[data-role]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.setItem(DEMO_KEY, btn.dataset.role);
+    location.reload();
+  });
 });

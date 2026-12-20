@@ -101,3 +101,48 @@ describe('Open mode (no tokens set)', () => {
     assert.equal(me.openMode, true);
   });
 });
+
+describe('Demo roles (DEMO_ROLES=true)', () => {
+  // Send a request with the one-click demo role header
+  async function demo(method, path, role, body) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (role) headers['X-Demo-Role'] = role;
+    const res = await fetch(base + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+    const text = await res.text();
+    return { status: res.status, json: text ? JSON.parse(text) : null };
+  }
+
+  before(() => {
+    process.env.DEMO_ROLES = 'true';
+    server = app.listen(0);
+    base = `http://127.0.0.1:${server.address().port}`;
+  });
+  after(() => {
+    delete process.env.DEMO_ROLES;
+    server.close();
+  });
+
+  it('401 without a picked role, and says demo roles are on', async () => {
+    const res = await demo('GET', '/api/projects');
+    assert.equal(res.status, 401);
+    assert.equal(res.json.demoRoles, true);
+    assert.equal((await demo('GET', '/api/projects', 'admin')).status, 401);
+  });
+
+  it('the picked role gets the same rules as its token', async () => {
+    const me = (await demo('GET', '/api/me', 'qa')).json;
+    assert.equal(me.role, 'qa');
+    assert.equal(me.openMode, false);
+    assert.equal(me.demoRoles, true);
+    assert.equal((await demo('POST', '/api/projects', 'qa', { name: 'X' })).status, 403);
+    assert.equal((await demo('POST', '/api/projects', 'analyst', { name: 'Y' })).status, 201);
+  });
+
+  it('the header is ignored when demo mode is off', async () => {
+    delete process.env.DEMO_ROLES;
+    process.env.QA_TOKEN = 'test-qa';
+    assert.equal((await demo('GET', '/api/projects', 'manager')).status, 401);
+    delete process.env.QA_TOKEN;
+    process.env.DEMO_ROLES = 'true';
+  });
+});

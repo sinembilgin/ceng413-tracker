@@ -150,3 +150,33 @@ let allEpics = [];
 // Saved in the browser, so a page refresh keeps it. See js/shell.js.
 let currentProjectId = localStorage.getItem('trackerProject') || '';
 let allProjects = [];
+
+// (Kemal) v2: messages as a small themed toast at the bottom right instead of the
+// browser's alert() pop-up (which stops the page and ignores the theme).
+// Every module still calls alert(...) as before; this replaces it in one place.
+let lastToast = { text: '', at: 0 };
+function showToast(message) {
+  const text = String(message ?? '');
+  // a 403 is reported by auth.js and again by the module: show it once
+  const both403 = /not allowed/i.test(text) && /not allowed/i.test(lastToast.text);
+  if ((text === lastToast.text || both403) && Date.now() - lastToast.at < 1500) return;
+  lastToast = { text, at: Date.now() };
+  let box = document.getElementById('toasts');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'toasts';
+    box.className = 'toasts';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    document.body.appendChild(box);
+  }
+  // inside an open modal the toast must be in the dialog (top layer) to be seen
+  const openDialog = document.querySelector('dialog[open]');
+  (openDialog || document.body).appendChild(box);
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = text;
+  box.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+window.alert = showToast;

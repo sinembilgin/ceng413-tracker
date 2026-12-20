@@ -34,6 +34,7 @@ probes, lost data, or duplicate side effects after a deploy.
 
 - Set `MANAGER_TOKEN`, `ANALYST_TOKEN` and `QA_TOKEN` on every shared deploy: with none set the app is in open mode (no login).
 - `/healthz` and `/readyz` stay before `requireRole`; every `/api` route stays behind it.
+- `DEMO_ROLES=true` only for the class demo: anyone can pick any role. Turn it off afterwards.
 
 ## Project — must not
 

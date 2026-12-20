@@ -55,6 +55,13 @@
       <!-- Active sprint of the current project (js/shell.js) -->
       <a href="#/sprints" class="mini hidden" id="miniSprint"></a>
 
+      <!-- (Kemal) Demo mode only (DEMO_ROLES=true): switch role with one click (js/auth.js) -->
+      <div class="role-switch hidden" id="roleSwitch" role="group" aria-label="Demo role">
+        <button type="button" data-role="manager">Manager</button>
+        <button type="button" data-role="analyst">Analyst</button>
+        <button type="button" data-role="qa">QA</button>
+      </div>
+
       <!-- Signed-in role + sign out (js/auth.js) -->
       <div class="who">
         <span id="whoRole"></span>
@@ -354,6 +361,16 @@
   <dialog class="modal" id="dlgLogin">
     <form id="loginForm">
       <strong>Sign in</strong>
+      <!-- (Kemal) demo mode: pick a role, no token needed -->
+      <div class="demo-roles hidden" id="demoRoles">
+        <p class="muted">Demo: pick a role.</p>
+        <div class="demo-role-btns">
+          <button type="button" class="btn" data-role="manager">Manager</button>
+          <button type="button" class="btn" data-role="analyst">Analyst</button>
+          <button type="button" class="btn" data-role="qa">QA</button>
+        </div>
+        <p class="muted small">or sign in with a token:</p>
+      </div>
       <p class="muted">Enter your role token (manager, analyst or QA).</p>
       <input id="loginToken" type="password" placeholder="Token" autocomplete="off" required />
       <p id="loginError" class="login-error"></p>
