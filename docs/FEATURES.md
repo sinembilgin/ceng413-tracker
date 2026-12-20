@@ -2,7 +2,7 @@
 
 | Feature | Status | Endpoints / Modules | Notes |
 |---------|--------|---------------------|-------|
-| Role tokens (manager / analyst / qa) | Shipped | `GET /api/me`, `requireRole` on all `/api` (`src/services/auth.js`, `src/ui/js/auth.js`) | No accounts; tokens from env; reads open to every role, writes by role; 401/403; open mode when no token is set; demo mode `DEMO_ROLES=true` = pick the role from a dropdown (login box + sidebar, "Demo mode" tag); tests in `tests/auth.test.js` |
+| Role tokens (manager / analyst / qa) | Shipped | `GET /api/me`, `requireRole` on all `/api` (`src/services/auth.js`, `src/ui/js/auth.js`) | No accounts; tokens from env; reads open to every role, writes by role; 401/403; open mode when no token is set; demo mode (on by default, `DEMO_ROLES=false` to turn off) = pick the role from a dropdown (login box + sidebar, "Demo mode" tag); tests in `tests/auth.test.js` |
 | Health & readiness probes | Shipped | `GET /healthz`, `GET /readyz`, `GET /` (`src/index.js`) | Reports service status on port `8080` |
 | Project CRUD & archiving (FR-01–04) | Shipped | `GET /api/projects`, `POST /api/projects`, `PATCH /api/projects/:id`, `POST /api/projects/:id/archive` (`src/routes/projects.js`, `src/ui/js/projects.js`) | Archiving hides projects from active list without deleting |
 | Epic CRUD & priority (FR-01–04) | Shipped | `GET /api/projects/:id/epics`, `POST /api/projects/:id/epics`, `PATCH /api/epics/:epicId` (`src/routes/projects.js`) | Supports `high`, `medium`, `low` priority (`medium` default) |

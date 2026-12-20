@@ -66,13 +66,16 @@ app.use('/api', historyRoutes);      // FR-24 history (traceability graph)
 
 // (Sinem)
 if (require.main === module) {
+  // (Kemal) the class demo runs with the role picker by default, so `npm start` is enough.
+  // Set DEMO_ROLES=false to switch it off (then role tokens or open mode apply).
+  if (process.env.DEMO_ROLES === undefined) process.env.DEMO_ROLES = 'true';
   const server = app.listen(port, () => {
     console.log(`Server listening on port ${port}`);
     if (isOpenMode()) {
       console.warn('No MANAGER_TOKEN / ANALYST_TOKEN / QA_TOKEN set: open mode, everyone is manager.');
     }
     if (isDemoMode()) {
-      console.warn('DEMO_ROLES=true: roles are picked with one click (presentation only).');
+      console.warn('Demo mode on: roles are picked from a dropdown (set DEMO_ROLES=false to turn it off).');
     }
   });
 
