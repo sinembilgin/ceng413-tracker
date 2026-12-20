@@ -131,6 +131,8 @@ p { margin: 0; }
 .nav svg { width: 16px; height: 16px; flex: none; }
 .nav .n { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .side-fill { flex: 1; }
+.side-menu { display: contents; } /* wide screen: its children are normal sidebar items */
+.menu-btn { display: none; }
 
 .mini { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--sunk); border: 1px solid var(--line); text-decoration: none; color: var(--text); }
 .mini:hover { border-color: var(--border-hi); color: var(--text); }
@@ -563,9 +565,14 @@ ul.item-list li .grow { flex: 1 1 auto; min-width: 0; }
 /* ---------- 6. Small screens ---------- */
 @media (max-width: 900px) {
   .app { flex-direction: column; }
-  .side { position: static; height: auto; flex: none; border-right: 0; border-bottom: 1px solid var(--line); }
-  .nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
-  .nav .n, .side-fill, .mini, .cmd { display: none; }
+  /* phone: only the logo row stays; ☰ opens the rest as a dropdown over the page */
+  .side { position: sticky; top: 0; z-index: 30; height: auto; flex: none; overflow: visible; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .menu-btn { display: inline-flex; }
+  .brand .theme-btn { margin-left: 0; }
+  .brand .brand-name { margin-right: auto; }
+  .side-menu { display: none; }
+  .side.menu-open .side-menu { position: absolute; top: 100%; left: 0; right: 0; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 60px); overflow-y: auto; padding: 12px; background: var(--side); border-bottom: 1px solid var(--line); box-shadow: 0 16px 32px var(--shadow-c); }
+  .side-fill, .mini, .cmd .kbd { display: none; }
   .content { padding: 16px; }
   .h1row h1 { font-size: 26px; }
   .req-detail { position: static; }

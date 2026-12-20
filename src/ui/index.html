@@ -21,7 +21,14 @@
         <span class="logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l10 10-10 10L2 12z"/></svg></span>
         <span class="brand-name">Requirement Tracker</span>
         <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch theme"></button>
+        <!-- (Kemal) phones only: opens the menu below as a dropdown (js/nav.js) -->
+        <button type="button" class="theme-btn menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="sideMenu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
       </div>
+
+      <!-- (Kemal) everything below the logo. Wide screen: a normal sidebar. Phone: a dropdown. -->
+      <div class="side-menu" id="sideMenu">
 
       <!-- Project switcher: the real <select> lies on top of the box (invisible), so it stays
            a normal, keyboard-friendly select. js/shell.js fills it. -->
@@ -71,6 +78,7 @@
       <div class="who">
         <span id="whoRole"></span>
         <button type="button" id="signOut" class="btn btn-sm hidden">Sign out</button>
+      </div>
       </div>
     </aside>
 

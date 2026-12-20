@@ -62,7 +62,8 @@ async function checkToken() {
   const res = await fetch('/api/me');
   if (!res.ok) return false;
   const me = await res.json();
-  document.getElementById('whoRole').textContent = me.openMode ? 'Open mode (no tokens)' : 'Role: ' + me.role;
+  // (Kemal) demo mode: the role dropdown already shows the role, so no extra text
+  document.getElementById('whoRole').textContent = me.demoRoles ? '' : (me.openMode ? 'Open mode (no tokens)' : 'Role: ' + me.role);
   // In open mode there is nothing to sign out of
   document.getElementById('signOut').classList.toggle('hidden', me.openMode);
   // (Kemal) demo mode: switch role from the sidebar dropdown
