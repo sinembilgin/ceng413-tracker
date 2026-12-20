@@ -23,7 +23,7 @@ function renderProjectBox() {
   const epics = allEpics.filter((e) => !currentProjectId || e.projectId === currentProjectId).length;
   const reqs = ALL_REQS.filter((r) => !currentProjectId || r.projectId === currentProjectId).length;
   document.getElementById('projAvatar').textContent = project ? project.name.charAt(0).toUpperCase() : '∗';
-  document.getElementById('projName').textContent = project ? project.name : 'All projects';
+  document.getElementById('projBoxName').textContent = project ? project.name : 'All projects';
   document.getElementById('projMeta').textContent =
     `${epics} epic${epics === 1 ? '' : 's'} · ${reqs} requirement${reqs === 1 ? '' : 's'}`;
   document.querySelectorAll('[data-crumb-project]').forEach((el) => {
