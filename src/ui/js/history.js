@@ -17,12 +17,26 @@ const PAD_X = 14;
 // (Kemal)
 // Requirement renkleri: sabit sırada, döngü yok. 7. requirement'tan sonrası gri.
 // Yeşil ve kırmızı burada yok, çünkü onlar sadece "passed/failed" için ayrıldı.
-const LANE_COLORS = ['#60A5FA', '#FB923C', '#A78BFA', '#F472B6', '#FBBF24', '#22D3EE'];
-const OTHER_COLOR = '#6B7280';
-const MAIN_COLOR = '#C8F169';
-// (v2) dot borders use the panel colour of the dark theme
-const BG_COLOR = '#14171D';
-const STATUS_COLOR = { passed: '#2DD4BF', failed: '#FF7A7A' };
+// (v2) two colour sets: dark theme and light theme. readHistoryTheme() picks one before drawing.
+const HISTORY_THEMES = {
+  dark: {
+    lanes: ['#60A5FA', '#FB923C', '#A78BFA', '#F472B6', '#FBBF24', '#22D3EE'],
+    other: '#6B7280', main: '#C8F169', bg: '#14171D', mark: '#0D0F13',
+    status: { passed: '#2DD4BF', failed: '#FF7A7A' },
+  },
+  light: {
+    lanes: ['#2563EB', '#EA580C', '#7C3AED', '#DB2777', '#CA8A04', '#0891B2'],
+    other: '#9CA3AF', main: '#4D7C0F', bg: '#FFFFFF', mark: '#FFFFFF',
+    status: { passed: '#0D9488', failed: '#DC2626' },
+  },
+};
+let LANE_COLORS, OTHER_COLOR, MAIN_COLOR, BG_COLOR, MARK_COLOR, STATUS_COLOR;
+function readHistoryTheme() {
+  const t = HISTORY_THEMES[document.documentElement.dataset.theme] || HISTORY_THEMES.dark;
+  LANE_COLORS = t.lanes; OTHER_COLOR = t.other; MAIN_COLOR = t.main;
+  BG_COLOR = t.bg; MARK_COLOR = t.mark; STATUS_COLOR = t.status;
+}
+readHistoryTheme();
 
 // (Kemal)
 const KIND_LABEL = {
@@ -85,7 +99,7 @@ function drawDot(svg, event, x, y, color, rowIndex) {
       stroke: BG_COLOR, 'stroke-width': 2,
     }));
     const mark = svgEl('text', {
-      x, y: y + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#0D0F13',
+      x, y: y + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: MARK_COLOR,
     });
     mark.textContent = passed ? '✓' : '✕';
     g.appendChild(mark);
@@ -181,6 +195,7 @@ function hideTip(state) {
 // (Kemal)
 // Grafiği çiz: önce çizgiler, sonra noktalar, sonra her olay için bir satır
 function renderHistory(data) {
+  readHistoryTheme();
   const { lanes, events } = data;
   pinnedRow = null;
   historyGraphEl.replaceChildren();
@@ -323,6 +338,7 @@ function renderHistory(data) {
 // (Kemal)
 // Lejant: her şeklin ne anlama geldiği (bir kez çizilir)
 function renderHistoryLegend() {
+  readHistoryTheme();
   const items = [
     ['requirement_created', 'Requirement created'],
     ['test_case_created', 'Test case added'],
@@ -337,7 +353,7 @@ function renderHistoryLegend() {
     const fake = type === 'passed' || type === 'failed'
       ? { type: 'test_run', status: type }
       : { type };
-    drawDot(svg, fake, 11, 11, '#6b7280', -1);
+    drawDot(svg, fake, 11, 11, OTHER_COLOR, -1);
     item.appendChild(svg);
     item.appendChild(document.createTextNode(label));
     historyLegendEl.appendChild(item);
@@ -386,6 +402,11 @@ function loadHistoryIfVisible() {
 historyProjectEl.addEventListener('change', loadHistory);
 document.getElementById('refreshHistoryBtn').addEventListener('click', loadHistory);
 window.addEventListener('hashchange', loadHistoryIfVisible);
+// (v2) redraw with the other colours when the theme changes
+document.addEventListener('themechange', () => {
+  renderHistoryLegend();
+  loadHistoryIfVisible();
+});
 document.addEventListener('click', (e) => {
   // Grafiğin dışına tıklanınca sabitlenmiş ipucunu kapat
   if (pinnedRow !== null && !historyGraphEl.contains(e.target)) {

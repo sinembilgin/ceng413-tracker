@@ -29,10 +29,10 @@ const STATUS_LABEL = {
 // v2 status icons: a ring with a mark inside, so the status is not shown by colour alone.
 // ✓ verified/passed (teal), ✕ failed (red), half-filled ring = waiting (amber), dashed ring = not run.
 const STATUS_ICON = {
-  verified: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#2DD4BF" stroke-width="1.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4" fill="none" stroke="#2DD4BF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  failed: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#FF7A7A" stroke-width="1.5"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" fill="none" stroke="#FF7A7A" stroke-width="1.6" stroke-linecap="round"/>',
-  waiting_for_tests: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#FBBF24" stroke-width="1.5"/><path d="M8 4a4 4 0 0 1 0 8z" fill="#FBBF24"/>',
-  not_run: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="2.5 2"/>',
+  verified: '<circle cx="8" cy="8" r="6.5" fill="none" style="stroke: var(--teal)" stroke-width="1.5"/><path d="M5.2 8.2l1.9 1.9 3.7-4" fill="none" style="stroke: var(--teal)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  failed: '<circle cx="8" cy="8" r="6.5" fill="none" style="stroke: var(--red)" stroke-width="1.5"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" fill="none" style="stroke: var(--red)" stroke-width="1.6" stroke-linecap="round"/>',
+  waiting_for_tests: '<circle cx="8" cy="8" r="6.5" fill="none" style="stroke: var(--amber)" stroke-width="1.5"/><path d="M8 4a4 4 0 0 1 0 8z" style="fill: var(--amber)"/>',
+  not_run: '<circle cx="8" cy="8" r="6.5" fill="none" style="stroke: var(--faint)" stroke-width="1.5" stroke-dasharray="2.5 2"/>',
 };
 STATUS_ICON.passed = STATUS_ICON.verified;
 

@@ -127,7 +127,7 @@ function renderTimeline(projects, sprints) {
       <div class="legend">
         <span><i class="sw" style="background: var(--accent)"></i>Active</span>
         <span><i class="sw" style="border: 1px dashed var(--violet)"></i>Planned</span>
-        <span><i class="sw" style="background: #2A2F3A"></i>Closed</span>
+        <span><i class="sw" style="background: var(--border-3)"></i>Closed</span>
       </div>
     </div>
     <div class="tl-scroll"><div class="tl-box" style="--days: ${daysInMonth}">

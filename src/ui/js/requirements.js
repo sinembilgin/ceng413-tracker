@@ -170,7 +170,7 @@ async function openReqDetail(id) {
       <span>Status</span><span>${statusBadge(item.status)}</span>
       <span>Priority</span><span>${priorityTag(item.priority)}</span>
       <span>Epic</span><span>${escapeHtml(item.epicTitle || '')}</span>
-      <span>Sprint</span><span>${sprint ? `<span class="st"><i class="dot" style="background: var(--accent)"></i>${escapeHtml(sprint.name)}</span>` : '<span class="muted">Backlog</span>'}</span>
+      <span>Sprint</span><span>${sprint ? `<span class="st"><i class="dot" style="background: var(--accent-ink)"></i>${escapeHtml(sprint.name)}</span>` : '<span class="muted">Backlog</span>'}</span>
     </div>
     <div class="rd-sec">
       <span class="lbl">Description</span>
@@ -179,7 +179,7 @@ async function openReqDetail(id) {
     <div class="rd-sec">
       <span class="lbl">Acceptance criteria</span>
       ${item.acceptanceCriteria
-        ? `<div class="criteria"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span class="pre">${escapeHtml(item.acceptanceCriteria)}</span></div>`
+        ? `<div class="criteria"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="stroke: var(--accent-ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span class="pre">${escapeHtml(item.acceptanceCriteria)}</span></div>`
         : '<p class="muted small">No acceptance criteria</p>'}
     </div>
     <div class="rd-sec">

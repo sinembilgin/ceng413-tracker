@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="color-scheme" content="dark" />
+  <meta name="color-scheme" content="dark light" />
   <title>CENG413 Tracker</title>
   <link rel="preload" href="/ui/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/ui/styles.css" />
+  <script src="/ui/js/theme.js"></script>
 </head>
 <body>
-  <!-- (Kemal) v2 "modern" layout (Claude Design board "v2 modern"): dark theme, one accent colour.
+  <!-- (Kemal) v2 "modern" layout (Claude Design board "v2 modern"): dark or light theme, one accent colour.
        Left: sidebar with project switcher, menu and the active sprint. Right: one view at a time.
        Icons are small inline SVGs drawn with the text colour (currentColor), no icon library. -->
   <div class="app">
@@ -18,6 +19,7 @@
         <span class="logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l10 10-10 10L2 12z"/></svg></span>
         <span class="brand-name">Tracker</span>
         <span class="brand-tag mono">CENG413</span>
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch theme"></button>
       </div>
 
       <!-- Project switcher: the real <select> lies on top of the box (invisible), so it stays
@@ -349,6 +351,7 @@
   </dialog>
 
   <script src="/ui/js/common.js"></script>
+  <script src="/ui/js/select.js"></script>
   <script src="/ui/js/auth.js"></script>
   <script src="/ui/js/projects.js"></script>
   <script src="/ui/js/requirements.js"></script>
