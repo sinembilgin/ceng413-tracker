@@ -37,12 +37,16 @@ function roleForToken(token) {
 
 // Which roles may change data (POST / PATCH / DELETE) at this /api path.
 // Reading (GET) is allowed for every role, so it is not listed here.
-function writeRoles(path) {
+function writeRoles(rawPath) {
+  // Express treats /Sprints/ and /sprints as the same route, so the rules must too
+  const path = rawPath.toLowerCase().replace(/\/+$/, '');
   // Recording a test run = QA's job (manager can too)
   if (/^\/test-cases\/[^/]+\/runs$/.test(path)) return ['manager', 'qa'];
+  // Writing test cases and their steps = QA's job too (analyst can help)
+  if (path === '/test-cases' || path.startsWith('/test-cases/')) return ['manager', 'analyst', 'qa'];
   // Sprint planning = manager only
   if (path.startsWith('/sprints/') || /^\/projects\/[^/]+\/sprints$/.test(path)) return ['manager'];
-  // Everything else: projects, epics, requirements, test cases
+  // Everything else: projects, epics, requirements
   return ['manager', 'analyst'];
 }
 

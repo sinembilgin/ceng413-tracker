@@ -144,8 +144,8 @@ async function loadSprints() {
   if (!projRes.ok) return;
   const projects = await projRes.json();
 
-  // Proje seçme kutusunu doldur (önceki seçimi koru; yoksa sidebar'daki proje)
-  const prevProject = sprintProjectEl.value || currentProjectId;
+  // Proje seçme kutusunu doldur (sidebar'daki proje; "All projects" ise önceki seçimi koru)
+  const prevProject = currentProjectId || sprintProjectEl.value;
   sprintProjectEl.innerHTML = projects.length
     ? projects.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('')
     : '<option value="">Create a project first</option>';
@@ -261,6 +261,12 @@ async function loadSprints() {
   // Butonlara tıklama olayları
   sprintsEl.querySelectorAll('[data-sprint-state]').forEach((btn) => {
     btn.onclick = async () => {
+      // A closed sprint cannot be opened again, so ask once on the button itself
+      if (btn.dataset.next === 'closed' && !btn.dataset.sure) {
+        btn.dataset.sure = 'yes';
+        btn.innerHTML = `${icon('warn')}Click again to close`;
+        return;
+      }
       const ok = await sprintApi(
         `/api/sprints/${encodeURIComponent(btn.dataset.sprintState)}/state`,
         'PATCH',

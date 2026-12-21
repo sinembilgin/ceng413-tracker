@@ -65,7 +65,7 @@ There are no user accounts. The app knows three roles, each with one fixed token
 |------|--------------|------------|
 | manager | `MANAGER_TOKEN` | everything |
 | analyst | `ANALYST_TOKEN` | projects, epics, requirements, test cases |
-| qa | `QA_TOKEN` | test runs (recording results) |
+| qa | `QA_TOKEN` | test cases, test runs (recording results) |
 
 Every role can read everything. Set the tokens as environment variables (on VibeHub in the service settings, never in git). The UI asks for a token once, keeps it in the browser (`localStorage`) and sends it as `Authorization: Bearer <token>`; **Sign out** at the bottom of the menu forgets it. The API answers `401` for a missing or wrong token and `403` when the role may not do that action. `/healthz` and `/readyz` stay public.
 

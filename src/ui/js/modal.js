@@ -22,9 +22,18 @@ document.querySelectorAll('dialog.modal:not(#dlgLogin):not(#dlgSearch)').forEach
   // × butonu kapatır
   dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
 
-  // Arka plana (koyu alana) tıklayınca kapat
+  // Arka plana (koyu alana) tıklayınca kapat. Kutunun beyaz kenar boşluğu da <dialog>'un
+  // parçası olduğu için e.target yetmez: tıklama gerçekten kutunun dışında mı diye bakıyoruz.
+  // Basma da bırakma da dışarıda olmalı (yazı seçerken fare dışarı kayarsa kapanmasın).
+  const isOutside = (e) => {
+    const box = dialog.getBoundingClientRect();
+    return e.target === dialog &&
+      (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
+  };
+  let pressedOutside = false;
+  dialog.addEventListener('mousedown', (e) => { pressedOutside = isOutside(e); });
   dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
+    if (pressedOutside && isOutside(e)) dialog.close();
   });
 
   // Kayıt başarılı olunca her modülün kodu form.reset() çağırıyor.

@@ -2,10 +2,11 @@
 
 - No accounts or signup: three roles, each with one token (manager, analyst, qa).
 - Every role can see everything.
-- Manager can change everything; analyst manages projects, epics, requirements and test cases; QA records test run results. Sprints are planned by the manager.
+- Manager can change everything; analyst manages projects, epics, requirements and test cases; QA writes test cases and records test run results. Sprints are planned by the manager.
 
 ## Projects (FR-01–04)
 
+- A project's name and description and an epic's title and priority can be edited.
 - Archiving hides a project and its data from the lists; nothing is deleted.
 - Archived projects can be viewed on the Projects page and restored with all their data.
 

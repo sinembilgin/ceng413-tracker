@@ -111,12 +111,27 @@
             <button type="submit" class="btn pri">Add project</button>
           </form>
         </dialog>
-        <!-- (Kemal) Rename opens this small modal instead of the browser's prompt() pop-up -->
+        <!-- (Kemal) Edit project opens this small modal instead of the browser's prompt() pop-up -->
         <dialog class="modal" id="dlgRename">
           <button type="button" class="modal-x" data-close aria-label="Close">×</button>
           <form id="renameForm">
-            <strong>Rename project</strong>
+            <strong>Edit project</strong>
             <label class="field">Name<input id="renameName" placeholder="Project name" required /></label>
+            <label class="field">Description<input id="renameDesc" placeholder="Optional" /></label>
+            <button type="submit" class="btn pri">Save</button>
+          </form>
+        </dialog>
+        <!-- Edit epic: title and priority -->
+        <dialog class="modal" id="dlgEpic">
+          <button type="button" class="modal-x" data-close aria-label="Close">×</button>
+          <form id="epicForm">
+            <strong>Edit epic</strong>
+            <label class="field">Title<input id="epicTitle" placeholder="Epic title" required /></label>
+            <label class="field">Priority<select id="epicPriority">
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </select></label>
             <button type="submit" class="btn pri">Save</button>
           </form>
         </dialog>
