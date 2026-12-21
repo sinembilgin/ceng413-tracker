@@ -175,3 +175,33 @@ The Projects and Epics module forms the top-level hierarchy of the tracker so re
 Developed by **Sinem Bilgin**.
 Responsibilities include Projects and Epics backend (`src/routes/projects.js`), frontend (`src/ui/js/projects.js`), automated testing (`tests/projects-epics.test.js`), documentation, and Docker hardening in `Dockerfile` (pinning `node:22.21-bookworm-slim` and upgrading OS packages including `login` / `passwd` for `CVE-2026-150246` verification; external agent handoff was performed manually without a paid subscription).
 Verified locally with `npm test` (6 suites, 24/24 tests passing) and pushed to `main` (`b2bc63e`), with live deployment and demo-mode checks performed on VibeHub (`ceng413-230218071-tracker`) prior to presentation.
+
+## Requirements (FR-05–08)
+
+The Requirements module holds the functional requirements of a project. Every requirement belongs to an epic, so it stays scoped to a project, and it is the item that test cases and the live board refer to. Users can:
+
+- Create requirements under an epic with a title, description, priority (`low`, `medium`, `high`) and acceptance criteria. The default priority is `medium`.
+- Edit the epic, title, description, priority and acceptance criteria of an existing requirement.
+- Search requirements (title, description and acceptance criteria) and filter them by epic, project, priority and status.
+- See the test cases linked to a requirement, with their status, in the requirement details.
+- See the status of each requirement (`waiting_for_tests`, `failed`, `verified`).
+
+The status is not stored by hand, it is derived from the linked test cases: no tests or some tests not passed → `waiting_for_tests`, any test failed → `failed`, all tests passed → `verified`.
+Acceptance criteria define when a requirement counts as done, so QA can write test cases against them.
+
+Invalid input is rejected: an empty title, an invalid priority or an invalid priority/status filter returns `400`, and an unknown epic or requirement returns `404`.
+
+### Requirements API
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/epics/:epicId/requirements` | Create a requirement under an epic |
+| `GET` | `/api/requirements` | List requirements (`?epicId=`, `?projectId=`, `?priority=`, `?status=`, `?q=` filters) |
+| `GET` | `/api/requirements/:id` | Retrieve a requirement with its linked test cases |
+| `PATCH` | `/api/requirements/:id` | Update a requirement |
+
+### Requirements Contribution
+
+Developed by **İlayda Nur Başaran**.
+
+Responsibilities include the Requirements backend (`src/routes/requirements.js`), frontend, epic integration, acceptance criteria, search and filtering, linked test case view, automated testing (`tests/requirements.test.js`) and documentation.
