@@ -75,6 +75,53 @@ describe('FR-01–04 Projects and Epics', () => {
     assert.equal(list.json.some((p) => p.id === created.json.id), false);
   });
 
+  it('lists archived projects and restores one with its data', async () => {
+    const proj = await request(server, 'POST', '/api/projects', { name: 'Restore Me' });
+    const id = proj.json.id;
+    const epic = await request(server, 'POST', `/api/projects/${id}/epics`, { title: 'Kept epic' });
+    const requirement = await request(server, 'POST', `/api/epics/${epic.json.id}/requirements`, {
+      title: 'Kept requirement',
+      acceptanceCriteria: 'Still here after restore',
+    });
+    assert.equal(requirement.status, 201);
+    const test = await request(server, 'POST', '/api/test-cases', {
+      requirementId: requirement.json.id,
+      title: 'Kept test',
+      steps: [{ action: 'Do', expectedResult: 'Done' }],
+    });
+    assert.equal(test.status, 201);
+
+    const has = async (path, wanted) => {
+      const res = await request(server, 'GET', path);
+      assert.equal(res.status, 200);
+      const list = Array.isArray(res.json) ? res.json : Object.values(res.json.columns).flat();
+      return list.some((item) => item.id === wanted);
+    };
+
+    await request(server, 'POST', `/api/projects/${id}/archive`);
+    assert.equal(await has('/api/projects?status=archived', id), true);
+    // "All projects" lists skip archived data...
+    assert.equal(await has('/api/requirements', requirement.json.id), false);
+    assert.equal(await has('/api/test-cases', test.json.id), false);
+    assert.equal(await has('/api/board', requirement.json.id), false);
+    // ...but nothing is deleted
+    assert.equal(await has(`/api/requirements?projectId=${id}`, requirement.json.id), true);
+
+    const restored = await request(server, 'POST', `/api/projects/${id}/restore`);
+    assert.equal(restored.status, 200);
+    assert.equal(restored.json.status, 'active');
+    assert.equal(await has('/api/projects', id), true);
+    assert.equal(await has('/api/projects?status=archived', id), false);
+    assert.equal(await has('/api/requirements', requirement.json.id), true);
+    assert.equal(await has('/api/test-cases', test.json.id), true);
+    assert.equal(await has('/api/board', requirement.json.id), true);
+  });
+
+  it('rejects an unknown project status and restoring a missing project', async () => {
+    assert.equal((await request(server, 'GET', '/api/projects?status=deleted')).status, 400);
+    assert.equal((await request(server, 'POST', '/api/projects/missing/restore')).status, 404);
+  });
+
   it('creates and updates an epic with priority under a project', async () => {
     const proj = await request(server, 'POST', '/api/projects', {
       name: 'Epic Host',

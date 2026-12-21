@@ -16,19 +16,23 @@ function mapEpicRow(row) {
   };
 }
 
-router.get('/projects', async (_req, res) => {
+// Active projects by default; ?status=archived returns the archived ones
+router.get('/projects', async (req, res) => {
+  const status = req.query.status || 'active';
+  if (status !== 'active' && status !== 'archived') {
+    return res.status(400).json({ error: 'Invalid status filter' });
+  }
   try {
     if (usePg) {
       await ensureSchema();
       const { rows } = await pool.query(
-        "SELECT id, name, description, status FROM projects WHERE status = 'active'"
+        'SELECT id, name, description, status FROM projects WHERE status = $1',
+        [status]
       );
       return res.status(200).json(rows);
     }
-    const activeProjects = Array.from(projects.values()).filter(
-      (p) => p.status === 'active'
-    );
-    return res.status(200).json(activeProjects);
+    const list = Array.from(projects.values()).filter((p) => p.status === status);
+    return res.status(200).json(list);
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
@@ -108,6 +112,7 @@ router.patch('/projects/:id', async (req, res) => {
   }
 });
 
+// Archive only changes the status; epics, requirements, tests and sprints stay
 router.post('/projects/:id/archive', async (req, res) => {
   try {
     if (usePg) {
@@ -128,6 +133,34 @@ router.post('/projects/:id/archive', async (req, res) => {
       return res.status(404).json({ error: 'Project not found' });
     }
     project.status = 'archived';
+    projects.set(project.id, project);
+    return res.status(200).json(project);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// Restore = the opposite of archive: the project is back in the active list
+router.post('/projects/:id/restore', async (req, res) => {
+  try {
+    if (usePg) {
+      await ensureSchema();
+      const { rows } = await pool.query(
+        `UPDATE projects SET status = 'active' WHERE id = $1
+         RETURNING id, name, description, status`,
+        [req.params.id]
+      );
+      if (rows.length === 0) {
+        return res.status(404).json({ error: 'Project not found' });
+      }
+      return res.status(200).json(rows[0]);
+    }
+
+    const project = projects.get(req.params.id);
+    if (!project) {
+      return res.status(404).json({ error: 'Project not found' });
+    }
+    project.status = 'active';
     projects.set(project.id, project);
     return res.status(200).json(project);
   } catch (err) {

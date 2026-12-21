@@ -44,9 +44,11 @@ async function selectProject(id) {
   document.getElementById('boardEpicFilter').value = '';
   document.getElementById('boardSprintFilter').value = '';
   const historySelect = document.getElementById('historyProject');
-  if (id && [...historySelect.options].some((o) => o.value === id)) {
+  if (id) {
+    // a brand-new project is not in this list yet: the value becomes '' and
+    // loadHistory() picks the sidebar project when the page opens
     historySelect.value = id;
-    historySelect.dispatchEvent(new Event('change'));
+    if (historySelect.value) historySelect.dispatchEvent(new Event('change'));
   }
   populateEpicSelects();
   await loadRequirements(); // also reloads sprints (js/sprints.js)
@@ -109,9 +111,13 @@ function renderBoardSprintPanel() {
     return;
   }
   const days = sprintDays(sprint);
+  // Same rule as a requirement: one failed = failed, all verified = verified, otherwise waiting
+  let status = 'waiting_for_tests';
+  if (sprint.requirements.some((r) => r.status === 'failed')) status = 'failed';
+  else if (sprint.total && sprint.verified === sprint.total) status = 'verified';
   el.innerHTML = `
     <div class="p-head"><span class="lbl">${picked ? 'Selected sprint' : 'Active sprint'}</span>${statusBadge(sprint.state)}</div>
     <div><div class="sp-name">${escapeHtml(sprint.name)}</div><div class="sp-goal">${escapeHtml(sprint.goal || sprint.projectName)}</div></div>
     ${days ? `<div class="sc-prog"><div class="sc-prog-text"><span>Day ${days.day} of ${days.total}</span><span class="mono">${escapeHtml(shortRange(sprint))}</span></div>${dayTicks(days, 18)}</div>` : ''}
-    <div class="sp-foot">${statusIcon(sprint.verified === sprint.total && sprint.total ? 'verified' : 'waiting_for_tests')}${sprint.verified} of ${sprint.total} requirements verified</div>`;
+    <div class="sp-foot">${statusIcon(status)}${sprint.verified} of ${sprint.total} requirements verified</div>`;
 }

@@ -13,22 +13,24 @@ function populateEpicSelects() {
   const prevCreate = reqEpicEl.value;
   const prevFilter = filterEpicEl.value;
 
-  if (allEpics.length === 0) {
-    reqEpicEl.innerHTML = '<option value="">Create a project and epic first</option>';
+  // Only the epics of the project chosen in the sidebar, so a new requirement
+  // cannot land in another project by mistake
+  const epics = allEpics.filter((e) => !currentProjectId || e.projectId === currentProjectId);
+  if (epics.length === 0) {
+    reqEpicEl.innerHTML = `<option value="">${currentProjectId ? 'Add an epic to this project first' : 'Create a project and epic first'}</option>`;
   } else {
-    reqEpicEl.innerHTML = allEpics
+    reqEpicEl.innerHTML = epics
       .map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.projectName)} — ${escapeHtml(e.title)}</option>`)
       .join('');
-    if (allEpics.some((e) => e.id === prevCreate)) reqEpicEl.value = prevCreate;
+    if (epics.some((e) => e.id === prevCreate)) reqEpicEl.value = prevCreate;
   }
 
   filterEpicEl.innerHTML =
     '<option value="">Epic</option>' +
-    allEpics
-      .filter((e) => !currentProjectId || e.projectId === currentProjectId)
+    epics
       .map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.projectName)} — ${escapeHtml(e.title)}</option>`)
       .join('');
-  if (allEpics.some((e) => e.id === prevFilter)) filterEpicEl.value = prevFilter;
+  if (epics.some((e) => e.id === prevFilter)) filterEpicEl.value = prevFilter;
 }
 
 // (Kemal) v2: the requirement whose details panel is open (null = closed)

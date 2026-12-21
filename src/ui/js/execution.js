@@ -181,7 +181,8 @@ function renderExecutionSteps(testCase) {
     <div class="test-step" data-exec-step="${escapeHtml(step.id)}">
       <div class="row">
         <span class="st"><span class="num">${step.order}</span><span class="step-act">${escapeHtml(step.action)}</span></span>
-        <select data-step-status aria-label="Step ${step.order} result">
+        <select data-step-status aria-label="Step ${step.order} result" required>
+          <option value="">Result</option>
           <option value="passed">Passed</option>
           <option value="failed">Failed</option>
         </select>

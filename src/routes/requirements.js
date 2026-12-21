@@ -2,7 +2,7 @@
 // Description: Create, edit, filter and view requirements with their linked tests.
 
 const express = require('express');
-const { crypto, pool, usePg, ensureSchema, epics, requirements, testCases } = require('../db');
+const { crypto, pool, usePg, ensureSchema, projects, epics, requirements, testCases } = require('../db');
 const { deriveRequirementStatus, fetchLinkedTests, summarizeTests } = require('../services/status');
 
 // (Kemal)
@@ -51,6 +51,10 @@ router.get('/requirements', async (req, res) => {
         params.push(projectId);
         conditions.push(`e.project_id = $${params.length}`);
       }
+      // "All projects": skip requirements of archived projects
+      if (!projectId && !epicId) {
+        conditions.push("p.status = 'active'");
+      }
       if (priority) {
         params.push(priority);
         conditions.push(`r.priority = $${params.length}`);
@@ -71,6 +75,7 @@ router.get('/requirements', async (req, res) => {
                 e.title AS epic_title, e.project_id
          FROM requirements r
          JOIN epics e ON e.id = r.epic_id
+         JOIN projects p ON p.id = e.project_id
          ${whereClause}
          ORDER BY r.created_at DESC`,
         params
@@ -111,6 +116,8 @@ router.get('/requirements', async (req, res) => {
         .filter((item) => {
           if (epicId && item.epicId !== epicId) return false;
           if (projectId && item.projectId !== projectId) return false;
+          // "All projects": skip requirements of archived projects
+          if (!projectId && !epicId && projects.get(item.projectId)?.status === 'archived') return false;
           if (priority && item.priority !== priority) return false;
           if (search) {
             const haystack =

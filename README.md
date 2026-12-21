@@ -65,7 +65,7 @@ There are no user accounts. The app knows three roles, each with one fixed token
 |------|--------------|------------|
 | manager | `MANAGER_TOKEN` | everything |
 | analyst | `ANALYST_TOKEN` | projects, epics, requirements, test cases |
-| qa | `QA_TOKEN` | test runs (recording results) |
+| qa | `QA_TOKEN` | test cases, test runs (recording results) |
 
 Every role can read everything. Set the tokens as environment variables (on VibeHub in the service settings, never in git). The UI asks for a token once, keeps it in the browser (`localStorage`) and sends it as `Authorization: Bearer <token>`; **Sign out** at the bottom of the menu forgets it. The API answers `401` for a missing or wrong token and `403` when the role may not do that action. `/healthz` and `/readyz` stay public.
 
@@ -156,15 +156,18 @@ The Projects and Epics module forms the top-level hierarchy of the tracker so re
 - Create projects with a title and optional description.
 - Rename or update project details via a modal workflow.
 - Archive projects to hide them from the active list without deleting historical records.
+- See archived projects at the bottom of the Projects page and restore them with one click.
 - Create and update epics under a project with priority levels (`low`, `medium`, `high`).
 - Keep active project and epic listings synchronized with the backend store.
 
 ### Projects and Epics API
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/projects` | List active projects |
+| `GET` | `/api/projects` | List active projects (`?status=archived` lists archived ones) |
 | `POST` | `/api/projects` | Create a project |
-| `PATCH` | `/api/projects/:id` | Rename, update, or archive a project |
+| `PATCH` | `/api/projects/:id` | Rename or update a project |
+| `POST` | `/api/projects/:id/archive` | Archive a project |
+| `POST` | `/api/projects/:id/restore` | Restore an archived project |
 | `POST` | `/api/projects/:id/epics` | Create an epic under a project |
 | `PATCH` | `/api/epics/:id` | Update an epic (including priority) |
 

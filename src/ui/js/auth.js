@@ -35,7 +35,7 @@ const loginError = document.getElementById('loginError');
 const ROLE_HINT = {
   manager: 'Can do everything, including sprints.',
   analyst: 'Writes projects, epics, requirements and test cases.',
-  qa: 'Runs tests. Can read everything else.',
+  qa: 'Writes test cases and runs them. Can read everything else.',
 };
 const loginRole = document.getElementById('loginRole');
 let loginDemoMode = false;

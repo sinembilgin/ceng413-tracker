@@ -7,6 +7,7 @@ const {
   pool,
   usePg,
   ensureSchema,
+  projects,
   epics,
   requirements,
   testCases,
@@ -226,6 +227,11 @@ router.get('/board', async (req, res) => {
         );
       }
 
+      // "All projects": skip requirements of archived projects
+      if (!projectId && !epicId && !sprintId) {
+        conditions.push("p.status = 'active'");
+      }
+
       const whereClause =
         conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
       const { rows } = await pool.query(
@@ -233,6 +239,7 @@ router.get('/board', async (req, res) => {
                 e.title AS epic_title, e.project_id
          FROM requirements r
          JOIN epics e ON e.id = r.epic_id
+         JOIN projects p ON p.id = e.project_id
          ${whereClause}
          ORDER BY r.created_at DESC`,
         params
@@ -285,6 +292,8 @@ router.get('/board', async (req, res) => {
         .filter((item) => {
           if (projectId && item.projectId !== projectId) return false;
           if (epicId && item.epicId !== epicId) return false;
+          // "All projects": skip requirements of archived projects
+          if (!projectId && !epicId && !sprintId && projects.get(item.projectId)?.status === 'archived') return false;
           // (Kemal) sprint filtresi
           if (sprintId) {
             const ids = sprintRequirements.get(sprintId) || new Set();

@@ -84,6 +84,31 @@ describe('Role tokens', () => {
 
     assert.equal((await api('POST', path, 'test-analyst', body)).status, 403);
     assert.equal((await api('POST', path, 'test-qa', body)).status, 201);
+    // the same route written differently must not skip the rule
+    assert.equal((await api('POST', `${path}/`, 'test-analyst', body)).status, 403);
+    assert.equal((await api('POST', path.replace('test-cases', 'Test-Cases'), 'test-analyst', body)).status, 403);
+  });
+
+  it('test cases: qa can write, copy and delete them, but not requirements', async () => {
+    const m = 'test-manager';
+    const qa = 'test-qa';
+    const project = (await api('POST', '/api/projects', m, { name: 'P3' })).json;
+    const epic = (await api('POST', `/api/projects/${project.id}/epics`, m, { title: 'E' })).json;
+    const reqPath = `/api/epics/${epic.id}/requirements`;
+    assert.equal((await api('POST', reqPath, qa, { title: 'R' })).status, 403);
+    const reqItem = (await api('POST', reqPath, m, { title: 'R' })).json;
+    assert.equal((await api('PATCH', `/api/requirements/${reqItem.id}`, qa, { title: 'X' })).status, 403);
+
+    const created = await api('POST', '/api/test-cases', qa, {
+      requirementId: reqItem.id,
+      title: 'T',
+      steps: [{ action: 'Open', expectedResult: 'Opens' }],
+    });
+    assert.equal(created.status, 201);
+    const path = `/api/test-cases/${created.json.id}`;
+    assert.equal((await api('PATCH', path, qa, { title: 'T2' })).status, 200);
+    assert.equal((await api('POST', `${path}/copy`, qa)).status, 201);
+    assert.ok((await api('DELETE', path, qa)).status < 300);
   });
 });
 
