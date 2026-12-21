@@ -121,6 +121,11 @@
           </form>
         </dialog>
         <div id="projects" class="grid-cards"></div>
+        <!-- Archived projects: closed by default, hidden when there are none (js/projects.js) -->
+        <details id="archivedBox" class="archived-box hidden">
+          <summary>Archived projects (<span id="archivedCount">0</span>)</summary>
+          <div id="archivedProjects" class="grid-cards"></div>
+        </details>
       </section>
 
       <!-- (İlayda) -->

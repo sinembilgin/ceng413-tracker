@@ -107,9 +107,35 @@ async function load() {
     };
   });
 
+  await loadArchived();
   populateEpicSelects();
   await loadRequirements();
   await refreshTestSection();
+}
+
+// Archived projects under the active ones, each with a Restore button
+async function loadArchived() {
+  const res = await fetch('/api/projects?status=archived');
+  if (!res.ok) return;
+  const archived = await res.json();
+  document.getElementById('archivedBox').classList.toggle('hidden', archived.length === 0);
+  document.getElementById('archivedCount').textContent = archived.length;
+  const listEl = document.getElementById('archivedProjects');
+  listEl.innerHTML = archived.map((p) => `
+    <div class="card proj-card">
+      <div class="card-head">
+        <span class="proj-avatar" aria-hidden="true">${escapeHtml(p.name.charAt(0).toUpperCase())}</span>
+        <strong>${escapeHtml(p.name)}</strong>
+      </div>
+      ${p.description ? `<p class="muted">${escapeHtml(p.description)}</p>` : ''}
+      <button type="button" class="btn" data-restore="${escapeHtml(p.id)}">${icon('refresh')}Restore</button>
+    </div>`).join('');
+  listEl.querySelectorAll('[data-restore]').forEach((btn) => {
+    btn.onclick = async () => {
+      await fetch(`/api/projects/${encodeURIComponent(btn.dataset.restore)}/restore`, { method: 'POST' });
+      load();
+    };
+  });
 }
 
 // (Sinem)

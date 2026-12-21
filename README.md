@@ -156,15 +156,18 @@ The Projects and Epics module forms the top-level hierarchy of the tracker so re
 - Create projects with a title and optional description.
 - Rename or update project details via a modal workflow.
 - Archive projects to hide them from the active list without deleting historical records.
+- See archived projects at the bottom of the Projects page and restore them with one click.
 - Create and update epics under a project with priority levels (`low`, `medium`, `high`).
 - Keep active project and epic listings synchronized with the backend store.
 
 ### Projects and Epics API
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/projects` | List active projects |
+| `GET` | `/api/projects` | List active projects (`?status=archived` lists archived ones) |
 | `POST` | `/api/projects` | Create a project |
-| `PATCH` | `/api/projects/:id` | Rename, update, or archive a project |
+| `PATCH` | `/api/projects/:id` | Rename or update a project |
+| `POST` | `/api/projects/:id/archive` | Archive a project |
+| `POST` | `/api/projects/:id/restore` | Restore an archived project |
 | `POST` | `/api/projects/:id/epics` | Create an epic under a project |
 | `PATCH` | `/api/epics/:id` | Update an epic (including priority) |
 

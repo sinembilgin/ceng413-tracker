@@ -334,6 +334,8 @@ dialog.search-dlg { width: min(640px, calc(100vw - 32px)); margin-top: 12vh; pad
 .proj-card .proj-avatar { width: 34px; height: 34px; font-size: 15px; }
 .proj-card .card-head strong { font-size: 16px; }
 .proj-card.is-current { border-color: var(--accent-border); }
+.archived-box { margin-top: 24px; }
+.archived-box > summary { cursor: pointer; color: var(--soft); font-size: 13px; font-weight: 500; margin-bottom: 12px; }
 .proj-stats { display: flex; gap: 16px; font-size: 12px; color: var(--muted); }
 .proj-stats b { font-family: var(--mono); color: var(--text); font-weight: 500; }
 ul.epics { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

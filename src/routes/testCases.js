@@ -2,7 +2,7 @@
 // Description: Test cases linked to requirements, ordered steps, edit, filter, copy.
 
 const express = require('express');
-const { crypto, pool, usePg, ensureSchema, requirements, testCases, testRuns } = require('../db');
+const { crypto, pool, usePg, ensureSchema, projects, epics, requirements, testCases, testRuns } = require('../db');
 const { mapTestCaseRow, findTestCase } = require('../services/testCases');
 
 // (Kemal)
@@ -200,17 +200,24 @@ router.get('/test-cases', async (req, res) => {
             [requirementId]
           )
         : await pool.query(
-            `SELECT * FROM test_cases
-             ORDER BY created_at DESC`
+            // no filter: skip test cases of archived projects
+            `SELECT t.* FROM test_cases t
+             JOIN requirements r ON r.id = t.requirement_id
+             JOIN epics e ON e.id = r.epic_id
+             JOIN projects p ON p.id = e.project_id
+             WHERE p.status = 'active'
+             ORDER BY t.created_at DESC`
           );
 
       list = rows.map(mapTestCaseRow);
     } else {
       list = Array.from(testCases.values())
-        .filter((test) =>
-          !requirementId ||
-          test.requirementId === requirementId
-        )
+        .filter((test) => {
+          if (requirementId) return test.requirementId === requirementId;
+          // no filter: skip test cases of archived projects
+          const epic = epics.get(requirements.get(test.requirementId)?.epicId);
+          return projects.get(epic?.projectId)?.status !== 'archived';
+        })
         .sort((a, b) =>
           b.createdAt.localeCompare(a.createdAt)
         );

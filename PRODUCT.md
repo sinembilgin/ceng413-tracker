@@ -4,6 +4,11 @@
 - Every role can see everything.
 - Manager can change everything; analyst manages projects, epics, requirements and test cases; QA records test run results. Sprints are planned by the manager.
 
+## Projects (FR-01–04)
+
+- Archiving hides a project and its data from the lists; nothing is deleted.
+- Archived projects can be viewed on the Projects page and restored with all their data.
+
 ## Requirements (FR-05–08)
 - Functional requirements belong to an existing epic and require a non-empty title, optional description, and acceptance criteria.
 - Requirement priority defaults to `medium` (`high`, `medium`, or `low`) and status is derived from linked tests (`waiting_for_tests`, `verified`, or `failed`).
