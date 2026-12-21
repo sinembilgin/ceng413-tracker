@@ -1,3 +1,27 @@
+## Projects and Epics (FR-01–04)
+The Projects and Epics module forms the top-level hierarchy of the tracker so requirements, sprints, test cases, and execution history stay scoped to a project and epic. Users can:
+- Create projects with a title and optional description.
+- Rename or update project details via a modal workflow.
+- Archive projects to hide them from the active list without deleting historical records.
+- Create and update epics under a project with priority levels (`low`, `medium`, `high`).
+- Keep active project and epic listings synchronized with the backend store.
+
+### Projects and Epics API
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/projects` | List active projects |
+| `POST` | `/api/projects` | Create a project |
+| `PATCH` | `/api/projects/:id` | Rename, update, or archive a project |
+| `POST` | `/api/projects/:id/epics` | Create an epic under a project |
+| `PATCH` | `/api/epics/:id` | Update an epic (including priority) |
+
+### Projects and Epics Contribution
+Developed by **Sinem Bilgin**.
+Responsibilities include Projects and Epics backend (`src/routes/projects.js`), frontend (`src/ui/js/projects.js`), automated testing (`tests/projects-epics.test.js`), documentation, and Docker hardening in `Dockerfile` (pinning `node:22.21-bookworm-slim` and upgrading OS packages including `login` / `passwd` for `CVE-2026-150246` verification; external agent handoff was performed manually without a paid subscription).
+Verified locally with `npm test` (6 suites, 24/24 tests passing) and pushed to `main` (`b2bc63e`), with live deployment and demo-mode checks performed on VibeHub (`ceng413-230218071-tracker`) prior to presentation.
+
+---
+
 # CENG413 Software Quality Tracker
 
 A web-based software quality management application developed for the CENG413 Software Quality term project.
@@ -151,24 +175,3 @@ Developed by Arda Yazıcı.
 Responsibilities include Test Execution and Live Status backend and frontend implementation, derived status logic, live status board, execution history, automated testing, and documentation.
 
 The module was verified with automated unit tests and manual browser testing across all status derivation transitions (`waiting_for_tests`, `failed`, and `verified`), supporting both in-memory and PostgreSQL transactional storage.
-## Projects and Epics (FR-01–04)
-The Projects and Epics module forms the top-level hierarchy of the tracker so requirements, sprints, test cases, and execution history stay scoped to a project and epic. Users can:
-- Create projects with a title and optional description.
-- Rename or update project details via a modal workflow.
-- Archive projects to hide them from the active list without deleting historical records.
-- Create and update epics under a project with priority levels (`low`, `medium`, `high`).
-- Keep active project and epic listings synchronized with the backend store.
-
-### Projects and Epics API
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/projects` | List active projects |
-| `POST` | `/api/projects` | Create a project |
-| `PATCH` | `/api/projects/:id` | Rename, update, or archive a project |
-| `POST` | `/api/projects/:id/epics` | Create an epic under a project |
-| `PATCH` | `/api/epics/:id` | Update an epic (including priority) |
-
-### Projects and Epics Contribution
-Developed by **Sinem Bilgin**.
-Responsibilities include Projects and Epics backend (`src/routes/projects.js`), frontend (`src/ui/js/projects.js`), automated testing (`tests/projects-epics.test.js`), documentation, and Docker hardening in `Dockerfile` (pinning `node:22.21-bookworm-slim` and upgrading OS packages including `login` / `passwd` for `CVE-2026-150246` verification; external agent handoff was performed manually without a paid subscription).
-Verified locally with `npm test` (6 suites, 24/24 tests passing) and pushed to `main` (`b2bc63e`), with live deployment and demo-mode checks performed on VibeHub (`ceng413-230218071-tracker`) prior to presentation.
